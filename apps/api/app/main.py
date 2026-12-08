@@ -6,11 +6,13 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.auth.bootstrap import ensure_bootstrap_admin
 from app.config import settings
 from app.db import SessionLocal, init_db
-from app.routers import admin_users, auth, materials
+from app.routers import admin_settings, admin_users, auth, borrows, feedback, materials, resales, returns
+from app.services.logging_setup import setup_logging
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
+    setup_logging()
     init_db()
     with SessionLocal() as session:
         ensure_bootstrap_admin(session)
@@ -28,6 +30,11 @@ app.add_middleware(
 app.include_router(auth.router)
 app.include_router(admin_users.router)
 app.include_router(materials.router)
+app.include_router(borrows.router)
+app.include_router(resales.router)
+app.include_router(feedback.router)
+app.include_router(admin_settings.router)
+app.include_router(returns.router)
 
 
 @app.get("/api/health")
