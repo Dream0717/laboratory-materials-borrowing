@@ -1,6 +1,11 @@
 import { useState, type FormEvent } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { api } from "../api/client";
+import { BarcodeText } from "../components/ui/BarcodeText";
+import { Field, TextInput } from "../components/ui/Field";
+import { LiquidButton } from "../components/ui/LiquidButton";
+import { Panel } from "../components/ui/Panel";
+import { StatusPill } from "../components/ui/StatusPill";
 
 type Material = {
   id: number;
@@ -9,7 +14,6 @@ type Material = {
   product_name: string;
   serial_number: string;
   status: string;
-  deposit_amount: number | null;
 };
 
 export default function HandlePage() {
@@ -18,45 +22,69 @@ export default function HandlePage() {
   const [item, setItem] = useState<Material | null>(null);
   const [error, setError] = useState("");
 
-  async function onSubmit(e: FormEvent) {
-    e.preventDefault();
+  async function locate() {
     setError("");
     setItem(null);
     try {
-      const data = await api<Material>(`/api/materials/by-barcode/${encodeURIComponent(code.trim())}`);
+      const data = await api<Material>(
+        `/api/materials/by-barcode/${encodeURIComponent(code.trim())}`,
+      );
       setItem(data);
     } catch (err) {
       setError(err instanceof Error ? err.message : "未找到");
     }
   }
 
+  function onSubmit(e: FormEvent) {
+    e.preventDefault();
+    void locate();
+  }
+
   return (
-    <section className="panel">
-      <h1>办理</h1>
-      <form className="form row" onSubmit={onSubmit}>
-        <input value={code} onChange={(e) => setCode(e.target.value)} placeholder="条码" required />
-        <button type="submit">定位</button>
+    <Panel title="办理">
+      <form className="grid gap-4 md:grid-cols-[1fr_auto] md:items-end" onSubmit={onSubmit}>
+        <Field label="条码">
+          <TextInput
+            value={code}
+            onChange={(e) => setCode(e.target.value)}
+            className="font-mono"
+            required
+          />
+        </Field>
+        <button type="submit" className="sr-only">
+          定位
+        </button>
       </form>
-      {error ? <p className="error">{error}</p> : null}
+      <LiquidButton label="定位" onClick={() => void locate()} height={88} />
+      {error ? <p className="mt-3 text-sm text-rose-300">{error}</p> : null}
       {item ? (
-        <div className="stack">
-          <p>
-            {item.product_type} / {item.product_name} / {item.serial_number}
+        <div className="mt-6 grid gap-3 border-t border-ink-line/70 pt-4">
+          <p className="text-sm">
+            {item.product_type} / {item.product_name} /{" "}
+            <span className="font-mono text-barcode">{item.serial_number}</span>
           </p>
-          <p className="muted">{item.status}</p>
+          <BarcodeText value={item.barcode} />
+          <StatusPill status={item.status} />
           {item.status === "in_stock" ? (
-            <div className="actions">
-              <button type="button" onClick={() => navigate(`/borrow/${encodeURIComponent(item.barcode)}`)}>
+            <div className="mt-2 flex flex-wrap gap-3">
+              <button
+                type="button"
+                className="ghost-btn border-optic/50 text-optic"
+                onClick={() => navigate(`/borrow/${encodeURIComponent(item.barcode)}`)}
+              >
                 借用
               </button>
-              <button type="button" className="secondary" onClick={() => navigate(`/resale/${encodeURIComponent(item.barcode)}`)}>
+              <button
+                type="button"
+                className="ghost-btn"
+                onClick={() => navigate(`/resale/${encodeURIComponent(item.barcode)}`)}
+              >
                 转销
               </button>
             </div>
           ) : null}
-          <Link to="/">返回查询</Link>
         </div>
       ) : null}
-    </section>
+    </Panel>
   );
 }

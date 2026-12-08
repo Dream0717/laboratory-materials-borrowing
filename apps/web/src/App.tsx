@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
-import { BrowserRouter, Link, Navigate, Route, Routes } from "react-router-dom";
-import AdminTodoHost from "./components/AdminTodoHost";
+import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { AuthProvider, useAuth } from "./auth/AuthContext";
+import { AppShell } from "./components/layout/AppShell";
 import ApprovalsPage from "./pages/admin/ApprovalsPage";
 import BorrowWizard from "./pages/BorrowWizard";
 import FeedbackPage from "./pages/FeedbackPage";
@@ -19,38 +19,10 @@ function RequireActive({ children }: { children: ReactNode }) {
   return children;
 }
 
-function Shell() {
-  const { user, logout, loading } = useAuth();
-
-  if (loading) {
-    return <main className="app-shell">…</main>;
-  }
-
+function ShellRoutes() {
+  const { user } = useAuth();
   return (
-    <div className="app-shell">
-      <header className="topbar">
-        <Link to="/" className="brand">
-          物料台账
-        </Link>
-        <nav>
-          <Link to="/">查询</Link>
-          {user?.status === "active" ? <Link to="/handle">办理</Link> : null}
-          {user?.status === "active" ? <Link to="/mine">我的</Link> : null}
-          {user?.status === "active" ? <Link to="/feedback">反馈</Link> : null}
-          {user?.role === "admin" ? <Link to="/admin/todos">待办</Link> : null}
-          {user ? (
-            <>
-              <span className="muted">{user.username}</span>
-              <button type="button" className="linkish" onClick={logout}>
-                退出
-              </button>
-            </>
-          ) : (
-            <Link to="/login">登录</Link>
-          )}
-        </nav>
-      </header>
-      <AdminTodoHost />
+    <AppShell>
       <Routes>
         <Route path="/" element={<QueryPage />} />
         <Route path="/login" element={user ? <Navigate to="/" replace /> : <LoginPage />} />
@@ -104,7 +76,7 @@ function Shell() {
           }
         />
       </Routes>
-    </div>
+    </AppShell>
   );
 }
 
@@ -112,7 +84,7 @@ export default function App() {
   return (
     <AuthProvider>
       <BrowserRouter>
-        <Shell />
+        <ShellRoutes />
       </BrowserRouter>
     </AuthProvider>
   );

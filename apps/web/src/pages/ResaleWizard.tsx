@@ -1,23 +1,26 @@
-import { useState, type FormEvent } from "react";
+import { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { api } from "../api/client";
+import { BarcodeText } from "../components/ui/BarcodeText";
+import { DissolveUploader } from "../components/ui/DissolveUploader";
+import { LiquidButton } from "../components/ui/LiquidButton";
+import { Panel } from "../components/ui/Panel";
 
 export default function ResaleWizard() {
   const { barcode = "" } = useParams();
   const navigate = useNavigate();
-  const [files, setFiles] = useState<FileList | null>(null);
+  const [files, setFiles] = useState<File[]>([]);
   const [error, setError] = useState("");
 
-  async function onSubmit(e: FormEvent) {
-    e.preventDefault();
+  async function submit() {
     setError("");
-    if (!files || files.length === 0) {
+    if (!files.length) {
       setError("需要证明文件");
       return;
     }
     const body = new FormData();
     body.append("barcode", barcode);
-    Array.from(files).forEach((f) => body.append("files", f));
+    files.forEach((f) => body.append("files", f));
     try {
       await api("/api/resales", { method: "POST", body });
       navigate("/mine");
@@ -27,20 +30,18 @@ export default function ResaleWizard() {
   }
 
   return (
-    <form className="panel form" onSubmit={onSubmit}>
-      <h1>转销</h1>
-      <p className="muted">{barcode}</p>
-      <label>
-        证明
-        <input
-          type="file"
-          accept="image/*,.pdf"
-          multiple
-          onChange={(e) => setFiles(e.target.files)}
-        />
-      </label>
-      {error ? <p className="error">{error}</p> : null}
-      <button type="submit">提交</button>
-    </form>
+    <Panel title="转销">
+      <BarcodeText value={barcode} />
+      <p className="mb-2 mt-4 text-sm text-ink-mute">证明</p>
+      <DissolveUploader
+        multiple
+        accept="image/*,.pdf"
+        onFiles={(picked) => setFiles(picked)}
+      />
+      {error ? <p className="mt-3 text-sm text-rose-300">{error}</p> : null}
+      <div className="mt-4">
+        <LiquidButton label="提交" onClick={() => void submit()} height={88} />
+      </div>
+    </Panel>
   );
 }

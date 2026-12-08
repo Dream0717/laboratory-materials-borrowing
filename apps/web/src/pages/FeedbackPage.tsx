@@ -1,13 +1,15 @@
 import { useState, type FormEvent } from "react";
 import { api } from "../api/client";
+import { Field, TextArea } from "../components/ui/Field";
+import { LiquidButton } from "../components/ui/LiquidButton";
+import { Panel } from "../components/ui/Panel";
 
 export default function FeedbackPage() {
   const [body, setBody] = useState("");
   const [error, setError] = useState("");
   const [ok, setOk] = useState(false);
 
-  async function onSubmit(e: FormEvent) {
-    e.preventDefault();
+  async function submit() {
     setError("");
     setOk(false);
     try {
@@ -19,16 +21,26 @@ export default function FeedbackPage() {
     }
   }
 
+  function onSubmit(e: FormEvent) {
+    e.preventDefault();
+    void submit();
+  }
+
   return (
-    <form className="panel form" onSubmit={onSubmit}>
-      <h1>意见反馈</h1>
-      <label>
-        内容
-        <textarea value={body} onChange={(e) => setBody(e.target.value)} rows={5} required />
-      </label>
-      {error ? <p className="error">{error}</p> : null}
-      {ok ? <p className="muted">已提交</p> : null}
-      <button type="submit">提交</button>
-    </form>
+    <Panel title="意见反馈" className="max-w-xl">
+      <form className="grid gap-4" onSubmit={onSubmit}>
+        <Field label="内容">
+          <TextArea value={body} onChange={(e) => setBody(e.target.value)} rows={5} required />
+        </Field>
+        {error ? <p className="text-sm text-rose-300">{error}</p> : null}
+        {ok ? <p className="text-sm text-optic">已提交</p> : null}
+        <button type="submit" className="sr-only">
+          提交
+        </button>
+      </form>
+      <div className="mt-2">
+        <LiquidButton label="提交" onClick={() => void submit()} height={88} />
+      </div>
+    </Panel>
   );
 }

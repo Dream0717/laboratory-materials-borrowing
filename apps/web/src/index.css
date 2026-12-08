@@ -1,0 +1,44 @@
+@import url("https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap");
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: "IBM Plex Sans", "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  color: #e8eef2;
+  background:
+    radial-gradient(1200px 600px at 10% -10%, rgba(43, 182, 115, 0.14), transparent 55%),
+    radial-gradient(900px 500px at 90% 0%, rgba(230, 184, 74, 0.08), transparent 50%),
+    linear-gradient(180deg, #12181d 0%, #0f1418 40%, #0c1014 100%);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+@layer components {
+  .glass-panel {
+    @apply rounded-panel border border-ink-line/80 bg-ink-panel/90 shadow-panel backdrop-blur-md;
+  }
+
+  .field-input {
+    @apply w-full rounded-control border border-ink-line bg-ink-bg/70 px-3 py-2.5 text-ink-text outline-none transition
+      placeholder:text-ink-mute focus:border-optic focus:ring-1 focus:ring-optic/40;
+  }
+
+  .ghost-btn {
+    @apply rounded-control border border-ink-line bg-transparent px-3 py-2 text-sm text-ink-text transition hover:border-optic/60 hover:text-white;
+  }
+}

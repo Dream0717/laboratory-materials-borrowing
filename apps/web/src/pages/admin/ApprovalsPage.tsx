@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { api } from "../../api/client";
+import { Panel } from "../../components/ui/Panel";
 
 type Note = { id: number; kind: string; title: string; ref_type: string; ref_id: number | null };
 
@@ -44,38 +45,55 @@ export default function ApprovalsPage() {
   }
 
   return (
-    <section className="panel">
-      <h1>待办</h1>
-      {error ? <p className="error">{error}</p> : null}
-      <ul className="list">
+    <Panel title="待办">
+      {error ? <p className="text-sm text-rose-300">{error}</p> : null}
+      <ul className="mt-2 grid gap-3">
         {notes.map((n) => (
-          <li key={n.id} className="todo-row">
-            <span>
+          <li
+            key={n.id}
+            className="flex flex-wrap items-center justify-between gap-3 rounded-control border border-ink-line/70 bg-ink-bg/40 px-3 py-3"
+          >
+            <span className="text-sm">
               {n.title} · {n.ref_type} #{n.ref_id}
             </span>
-            {n.kind === "user_register" && n.ref_id ? (
-              <button type="button" onClick={() => void approveUser(n.ref_id!)}>
-                确认
-              </button>
-            ) : null}
-            {n.kind === "borrow_deposit" && n.ref_id ? (
-              <span className="actions">
-                <button type="button" onClick={() => void approveBorrow(n.ref_id!)}>
+            <span className="flex flex-wrap gap-2">
+              {n.kind === "user_register" && n.ref_id ? (
+                <button type="button" className="ghost-btn" onClick={() => void approveUser(n.ref_id!)}>
+                  确认
+                </button>
+              ) : null}
+              {n.kind === "borrow_deposit" && n.ref_id ? (
+                <>
+                  <button
+                    type="button"
+                    className="ghost-btn border-optic/50 text-optic"
+                    onClick={() => void approveBorrow(n.ref_id!)}
+                  >
+                    通过
+                  </button>
+                  <button
+                    type="button"
+                    className="ghost-btn"
+                    onClick={() => void rejectBorrow(n.ref_id!)}
+                  >
+                    驳回
+                  </button>
+                </>
+              ) : null}
+              {n.kind === "resale" && n.ref_id ? (
+                <button
+                  type="button"
+                  className="ghost-btn border-optic/50 text-optic"
+                  onClick={() => void approveResale(n.ref_id!)}
+                >
                   通过
                 </button>
-                <button type="button" className="secondary" onClick={() => void rejectBorrow(n.ref_id!)}>
-                  驳回
-                </button>
-              </span>
-            ) : null}
-            {n.kind === "resale" && n.ref_id ? (
-              <button type="button" onClick={() => void approveResale(n.ref_id!)}>
-                通过
-              </button>
-            ) : null}
+              ) : null}
+            </span>
           </li>
         ))}
+        {!notes.length && !error ? <li className="text-sm text-ink-mute">暂无</li> : null}
       </ul>
-    </section>
+    </Panel>
   );
 }

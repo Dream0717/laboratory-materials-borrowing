@@ -1,0 +1,16 @@
+{
+  "slug": "upload-tile",
+  "install": "npm install react react-dom",
+  "dependencies": [
+    "react",
+    "react-dom"
+  ],
+  "usage": "import { UploadTray, type UploadTrayProps } from \"./UploadTray\";\n\nexport function ChatAttachments({ files, upload, onAdd, onRemove }: UploadTrayProps) {\n  return (\n    <UploadTray files={files} upload={upload} maxSize={25 * 1024 * 1024}\n      onAdd={onAdd} onRemove={onRemove} />\n  );\n}",
+  "component": "UploadTray",
+  "fileList": [
+    "UploadTray.tsx",
+    "UploadTrayEngine.js",
+    "motion-runtime.ts",
+    "UploadTrayEngine.d.ts"
+  ]
+}

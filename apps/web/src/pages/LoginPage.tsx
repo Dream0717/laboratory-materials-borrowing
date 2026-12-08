@@ -1,6 +1,9 @@
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
+import { Field, TextInput } from "../components/ui/Field";
+import { LiquidButton } from "../components/ui/LiquidButton";
+import { Panel } from "../components/ui/Panel";
 
 export default function LoginPage() {
   const { login } = useAuth();
@@ -9,8 +12,7 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
 
-  async function onSubmit(e: FormEvent) {
-    e.preventDefault();
+  async function doLogin() {
     setError("");
     try {
       await login(username, password);
@@ -20,27 +22,38 @@ export default function LoginPage() {
     }
   }
 
+  function onSubmit(e: FormEvent) {
+    e.preventDefault();
+    void doLogin();
+  }
+
   return (
-    <form className="panel form" onSubmit={onSubmit}>
-      <h1>登录</h1>
-      <label>
-        用户名
-        <input value={username} onChange={(e) => setUsername(e.target.value)} required />
-      </label>
-      <label>
-        密码
-        <input
-          type="password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          required
-        />
-      </label>
-      {error ? <p className="error">{error}</p> : null}
-      <button type="submit">登录</button>
-      <p className="muted">
-        <Link to="/register">注册</Link>
+    <Panel title="登录" className="max-w-lg">
+      <form className="grid gap-4" onSubmit={onSubmit}>
+        <Field label="用户名">
+          <TextInput value={username} onChange={(e) => setUsername(e.target.value)} required />
+        </Field>
+        <Field label="密码">
+          <TextInput
+            type="password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            required
+          />
+        </Field>
+        {error ? <p className="text-sm text-rose-300">{error}</p> : null}
+        <button type="submit" className="sr-only">
+          登录
+        </button>
+      </form>
+      <div className="mt-2">
+        <LiquidButton label="登录" onClick={() => void doLogin()} height={88} />
+      </div>
+      <p className="mt-4 text-sm text-ink-mute">
+        <Link className="text-optic no-underline" to="/register">
+          注册
+        </Link>
       </p>
-    </form>
+    </Panel>
   );
 }

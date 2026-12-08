@@ -1,6 +1,11 @@
 import { useState, type FormEvent } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { api } from "../api/client";
+import { BarcodeText } from "../components/ui/BarcodeText";
+import { DissolveUploader } from "../components/ui/DissolveUploader";
+import { Field, TextInput } from "../components/ui/Field";
+import { LiquidButton } from "../components/ui/LiquidButton";
+import { Panel } from "../components/ui/Panel";
 
 type Deposit = {
   id: number;
@@ -27,10 +32,8 @@ export default function BorrowWizard() {
   const [borrow, setBorrow] = useState<Borrow | null>(null);
   const [deposit, setDeposit] = useState<Deposit | null>(null);
   const [error, setError] = useState("");
-  const [file, setFile] = useState<File | null>(null);
 
-  async function startBorrow(e: FormEvent) {
-    e.preventDefault();
+  async function startBorrow() {
     setError("");
     try {
       const data = await api<Borrow>("/api/borrows", {
@@ -44,12 +47,11 @@ export default function BorrowWizard() {
     }
   }
 
-  async function uploadShot(e: FormEvent) {
-    e.preventDefault();
-    if (!borrow || !file) return;
+  async function uploadShot(files: File[]) {
+    if (!borrow || !files[0]) return;
     setError("");
     const body = new FormData();
-    body.append("file", file);
+    body.append("file", files[0]);
     try {
       const data = await api<Deposit>(`/api/borrows/${borrow.id}/deposit/screenshot`, {
         method: "POST",
@@ -61,8 +63,7 @@ export default function BorrowWizard() {
     }
   }
 
-  async function saveFields(e: FormEvent) {
-    e.preventDefault();
+  async function saveFields() {
     if (!borrow || !deposit) return;
     setError("");
     try {
@@ -88,7 +89,10 @@ export default function BorrowWizard() {
     if (!borrow) return;
     setError("");
     try {
-      const data = await api<Deposit>(`/api/borrows/${borrow.id}/deposit/confirm`, { method: "POST" });
+      await saveFields();
+      const data = await api<Deposit>(`/api/borrows/${borrow.id}/deposit/confirm`, {
+        method: "POST",
+      });
       setDeposit(data);
       navigate("/mine");
     } catch (err) {
@@ -98,77 +102,93 @@ export default function BorrowWizard() {
 
   if (!borrow) {
     return (
-      <form className="panel form" onSubmit={startBorrow}>
-        <h1>借用</h1>
-        <p className="muted">{barcode}</p>
-        <label>
-          应还日期
-          <input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} required />
-        </label>
-        {error ? <p className="error">{error}</p> : null}
-        <button type="submit">下一步</button>
-      </form>
+      <Panel title="借用">
+        <BarcodeText value={barcode} />
+        <form
+          className="mt-4 grid gap-4"
+          onSubmit={(e: FormEvent) => {
+            e.preventDefault();
+            void startBorrow();
+          }}
+        >
+          <Field label="应还日期">
+            <TextInput
+              type="date"
+              value={dueDate}
+              onChange={(e) => setDueDate(e.target.value)}
+              required
+            />
+          </Field>
+          {error ? <p className="text-sm text-rose-300">{error}</p> : null}
+          <button type="submit" className="sr-only">
+            下一步
+          </button>
+        </form>
+        <div className="mt-2">
+          <LiquidButton label="下一步" onClick={() => void startBorrow()} height={88} />
+        </div>
+      </Panel>
     );
   }
 
   return (
-    <section className="panel stack">
-      <h1>押金</h1>
-      <img className="qr" src="/api/config/alipay-qr" alt="支付宝收款码" />
-      <form className="form" onSubmit={uploadShot}>
-        <label>
-          付款截图
-          <input type="file" accept="image/*" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
-        </label>
-        <button type="submit">识别</button>
-      </form>
+    <Panel title="押金">
+      <img
+        className="mb-4 w-full max-w-xs rounded-panel border border-ink-line bg-white"
+        src="/api/config/alipay-qr"
+        alt="支付宝收款码"
+      />
+      <p className="mb-2 text-sm text-ink-mute">付款截图</p>
+      <DissolveUploader onFiles={(files) => void uploadShot(files)} accept="image/*" />
       {deposit ? (
-        <form className="form" onSubmit={saveFields}>
-          <label>
-            金额（分）
-            <input
+        <div className="mt-5 grid gap-3">
+          <Field label="金额（分）">
+            <TextInput
               type="number"
               value={deposit.amount ?? ""}
               onChange={(e) =>
-                setDeposit({ ...deposit, amount: e.target.value ? Number(e.target.value) : null })
+                setDeposit({
+                  ...deposit,
+                  amount: e.target.value ? Number(e.target.value) : null,
+                })
               }
             />
-          </label>
-          <label>
-            支付时间
-            <input
+          </Field>
+          <Field label="支付时间">
+            <TextInput
               value={deposit.paid_at}
               onChange={(e) => setDeposit({ ...deposit, paid_at: e.target.value })}
             />
-          </label>
-          <label>
-            订单号
-            <input
+          </Field>
+          <Field label="订单号">
+            <TextInput
               value={deposit.order_no}
               onChange={(e) => setDeposit({ ...deposit, order_no: e.target.value })}
+              className="font-mono"
             />
-          </label>
-          <label>
-            商家订单号
-            <input
+          </Field>
+          <Field label="商家订单号">
+            <TextInput
               value={deposit.merchant_order_no}
               onChange={(e) => setDeposit({ ...deposit, merchant_order_no: e.target.value })}
+              className="font-mono"
             />
-          </label>
-          <label>
-            收款方
-            <input
+          </Field>
+          <Field label="收款方">
+            <TextInput
               value={deposit.payee_name}
               onChange={(e) => setDeposit({ ...deposit, payee_name: e.target.value })}
             />
-          </label>
-          <button type="submit">保存</button>
-          <button type="button" onClick={() => void confirm()}>
-            确认提交
-          </button>
-        </form>
+          </Field>
+          <div className="flex flex-wrap gap-3 pt-2">
+            <button type="button" className="ghost-btn" onClick={() => void saveFields()}>
+              保存
+            </button>
+          </div>
+          <LiquidButton label="确认提交" onClick={() => void confirm()} height={88} />
+        </div>
       ) : null}
-      {error ? <p className="error">{error}</p> : null}
-    </section>
+      {error ? <p className="mt-3 text-sm text-rose-300">{error}</p> : null}
+    </Panel>
   );
 }

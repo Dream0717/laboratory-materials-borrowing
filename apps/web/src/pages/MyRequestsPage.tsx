@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { api } from "../api/client";
+import { Panel } from "../components/ui/Panel";
+import { StatusPill } from "../components/ui/StatusPill";
 
 type Item = {
   type: string;
@@ -20,18 +22,26 @@ export default function MyRequestsPage() {
   }, []);
 
   return (
-    <section className="panel">
-      <h1>我的申请</h1>
-      {error ? <p className="error">{error}</p> : null}
-      <ul className="list">
+    <Panel title="我的申请">
+      {error ? <p className="text-sm text-rose-300">{error}</p> : null}
+      <ul className="mt-2 grid gap-3">
         {items.map((it) => (
-          <li key={`${it.type}-${it.id}`}>
-            {it.type} #{it.id} · {it.status}
-            {it.deposit_status ? ` / 押金 ${it.deposit_status}` : ""}
-            {it.due_date ? ` / 应还 ${it.due_date}` : ""}
+          <li
+            key={`${it.type}-${it.id}`}
+            className="flex flex-wrap items-center justify-between gap-2 rounded-control border border-ink-line/70 bg-ink-bg/40 px-3 py-3"
+          >
+            <span className="text-sm">
+              {it.type} #{it.id}
+              {it.due_date ? ` · ${it.due_date}` : ""}
+            </span>
+            <span className="flex flex-wrap gap-2">
+              <StatusPill status={it.status} />
+              {it.deposit_status ? <StatusPill status={it.deposit_status} /> : null}
+            </span>
           </li>
         ))}
+        {!items.length && !error ? <li className="text-sm text-ink-mute">暂无</li> : null}
       </ul>
-    </section>
+    </Panel>
   );
 }
