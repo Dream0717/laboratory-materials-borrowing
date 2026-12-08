@@ -19,6 +19,11 @@ uploads/
 *.sqlite
 *.sqlite3
 
+# Local logs stay local; cloud archive lives in /log
+apps/**/__pycache__/
+apps/**/.pytest_cache/
+apps/web/dist/
+
 # IDE / OS
 .idea/
 .vscode/
