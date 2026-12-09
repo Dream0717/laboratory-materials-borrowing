@@ -46,12 +46,12 @@ export default function ApprovalsPage() {
 
   return (
     <Panel title="待办">
-      {error ? <p className="text-sm text-rose-300">{error}</p> : null}
+      {error ? <p className="text-sm text-rose-600">{error}</p> : null}
       <ul className="mt-2 grid gap-3">
         {notes.map((n) => (
           <li
             key={n.id}
-            className="flex flex-wrap items-center justify-between gap-3 rounded-control border border-white/10 bg-white/[0.03] px-3 py-3 backdrop-blur-sm"
+            className="flex flex-wrap items-center justify-between gap-3 rounded-control border border-ink-line bg-white/50 px-3 py-3"
           >
             <span className="text-sm">
               {n.title} · {n.ref_type} #{n.ref_id}
@@ -66,7 +66,7 @@ export default function ApprovalsPage() {
                 <>
                   <button
                     type="button"
-                    className="ghost-btn border-optic/50 text-optic"
+                    className="ghost-btn"
                     onClick={() => void approveBorrow(n.ref_id!)}
                   >
                     通过
@@ -83,7 +83,7 @@ export default function ApprovalsPage() {
               {n.kind === "resale" && n.ref_id ? (
                 <button
                   type="button"
-                  className="ghost-btn border-optic/50 text-optic"
+                  className="ghost-btn"
                   onClick={() => void approveResale(n.ref_id!)}
                 >
                   通过

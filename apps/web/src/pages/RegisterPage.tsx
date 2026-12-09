@@ -28,7 +28,7 @@ export default function RegisterPage() {
       });
       setDone(true);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "注册失败");
+      setError(err instanceof Error ? err.message : "????");
     }
   }
 
@@ -39,30 +39,30 @@ export default function RegisterPage() {
 
   if (done) {
     return (
-      <Panel title="已提交" className="max-w-lg">
-        <p className="text-ink-mute">等待管理员确认</p>
+      <Panel title="???" className="max-w-lg">
+        <p className="text-ink-mute">???????</p>
         <button type="button" className="ghost-btn mt-4" onClick={() => navigate("/login")}>
-          去登录
+          ???
         </button>
       </Panel>
     );
   }
 
   return (
-    <Panel title="注册" className="max-w-lg">
+    <Panel title="??" className="max-w-lg">
       <form className="grid gap-4" onSubmit={onSubmit}>
-        <Field label="用户名">
+        <Field label="???">
           <TextInput
             value={username}
             onChange={(e) => setUsername(e.target.value)}
-            placeholder="请输入HikLink用户名"
+            placeholder="???HikLink???"
             required
           />
         </Field>
-        <Field label="显示名">
+        <Field label="???">
           <TextInput value={displayName} onChange={(e) => setDisplayName(e.target.value)} />
         </Field>
-        <Field label="邮箱">
+        <Field label="??">
           <TextInput
             type="email"
             value={email}
@@ -70,7 +70,7 @@ export default function RegisterPage() {
             required
           />
         </Field>
-        <Field label="密码">
+        <Field label="??">
           <TextInput
             type="password"
             value={password}
@@ -79,17 +79,17 @@ export default function RegisterPage() {
             required
           />
         </Field>
-        {error ? <p className="text-sm text-rose-300">{error}</p> : null}
+        {error ? <p className="text-sm text-rose-600">{error}</p> : null}
         <button type="submit" className="sr-only">
-          提交
+          ??
         </button>
       </form>
-      <div className="mt-2">
-        <LiquidButton label="提交" onClick={() => void doRegister()} height={88} />
+      <div className="mt-3">
+        <LiquidButton label="??" onClick={() => void doRegister()} />
       </div>
       <p className="mt-4 text-sm text-ink-mute">
         <Link className="text-optic no-underline" to="/login">
-          登录
+          ??
         </Link>
       </p>
     </Panel>

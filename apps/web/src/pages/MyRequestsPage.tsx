@@ -23,12 +23,12 @@ export default function MyRequestsPage() {
 
   return (
     <Panel title="我的申请">
-      {error ? <p className="text-sm text-rose-300">{error}</p> : null}
+      {error ? <p className="text-sm text-rose-600">{error}</p> : null}
       <ul className="mt-2 grid gap-3">
         {items.map((it) => (
           <li
             key={`${it.type}-${it.id}`}
-            className="flex flex-wrap items-center justify-between gap-2 rounded-control border border-white/10 bg-white/[0.03] px-3 py-3 backdrop-blur-sm"
+            className="flex flex-wrap items-center justify-between gap-2 rounded-control border border-ink-line bg-white/50 px-3 py-3"
           >
             <span className="text-sm">
               {it.type} #{it.id}

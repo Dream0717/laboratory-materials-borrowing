@@ -29,7 +29,7 @@ export default function QueryPage() {
       );
       setItem(data);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "未找到");
+      setError(err instanceof Error ? err.message : "???");
     }
   }
 
@@ -39,9 +39,9 @@ export default function QueryPage() {
   }
 
   return (
-    <Panel title="查询">
+    <Panel title="??">
       <form className="grid gap-4 md:grid-cols-[1fr_auto] md:items-end" onSubmit={onSubmit}>
-        <Field label="条码">
+        <Field label="??">
           <TextInput
             value={code}
             onChange={(e) => setCode(e.target.value)}
@@ -50,35 +50,35 @@ export default function QueryPage() {
           />
         </Field>
         <button type="submit" className="sr-only">
-          查询
+          ??
         </button>
       </form>
-      <div className="mt-2">
-        <LiquidButton label="查询" onClick={() => void runQuery()} height={88} />
+      <div className="mt-3">
+        <LiquidButton label="??" onClick={() => void runQuery()} />
       </div>
-      {error ? <p className="mt-3 text-sm text-rose-300">{error}</p> : null}
+      {error ? <p className="mt-3 text-sm text-rose-600">{error}</p> : null}
       {item ? (
-        <dl className="mt-6 grid gap-3 border-t border-ink-line/70 pt-4 text-sm">
+        <dl className="mt-6 grid gap-3 border-t border-ink-line pt-4 text-sm">
           <div className="grid grid-cols-[5rem_1fr] gap-2">
-            <dt className="text-ink-mute">类型</dt>
+            <dt className="text-ink-mute">??</dt>
             <dd>{item.product_type}</dd>
           </div>
           <div className="grid grid-cols-[5rem_1fr] gap-2">
-            <dt className="text-ink-mute">名称</dt>
+            <dt className="text-ink-mute">??</dt>
             <dd>{item.product_name}</dd>
           </div>
           <div className="grid grid-cols-[5rem_1fr] gap-2">
-            <dt className="text-ink-mute">序列号</dt>
+            <dt className="text-ink-mute">???</dt>
             <dd className="font-mono text-barcode">{item.serial_number}</dd>
           </div>
           <div className="grid grid-cols-[5rem_1fr] gap-2">
-            <dt className="text-ink-mute">条码</dt>
+            <dt className="text-ink-mute">??</dt>
             <dd>
               <BarcodeText value={item.barcode} />
             </dd>
           </div>
           <div className="grid grid-cols-[5rem_1fr] gap-2">
-            <dt className="text-ink-mute">状态</dt>
+            <dt className="text-ink-mute">??</dt>
             <dd>
               <StatusPill status={item.status} />
             </dd>

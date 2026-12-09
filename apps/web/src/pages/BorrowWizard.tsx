@@ -43,7 +43,7 @@ export default function BorrowWizard() {
       setBorrow(data);
       setDeposit(data.deposit);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "失败");
+      setError(err instanceof Error ? err.message : "??");
     }
   }
 
@@ -59,7 +59,7 @@ export default function BorrowWizard() {
       });
       setDeposit(data);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "上传失败");
+      setError(err instanceof Error ? err.message : "????");
     }
   }
 
@@ -81,7 +81,7 @@ export default function BorrowWizard() {
       });
       setDeposit(data);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "保存失败");
+      setError(err instanceof Error ? err.message : "????");
     }
   }
 
@@ -96,13 +96,13 @@ export default function BorrowWizard() {
       setDeposit(data);
       navigate("/mine");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "提交失败");
+      setError(err instanceof Error ? err.message : "????");
     }
   }
 
   if (!borrow) {
     return (
-      <Panel title="借用">
+      <Panel title="??">
         <BarcodeText value={barcode} />
         <form
           className="mt-4 grid gap-4"
@@ -111,7 +111,7 @@ export default function BorrowWizard() {
             void startBorrow();
           }}
         >
-          <Field label="应还日期">
+          <Field label="????">
             <TextInput
               type="date"
               value={dueDate}
@@ -119,30 +119,30 @@ export default function BorrowWizard() {
               required
             />
           </Field>
-          {error ? <p className="text-sm text-rose-300">{error}</p> : null}
+          {error ? <p className="text-sm text-rose-600">{error}</p> : null}
           <button type="submit" className="sr-only">
-            下一步
+            ???
           </button>
         </form>
-        <div className="mt-2">
-          <LiquidButton label="下一步" onClick={() => void startBorrow()} height={88} />
+        <div className="mt-3">
+          <LiquidButton label="???" onClick={() => void startBorrow()} />
         </div>
       </Panel>
     );
   }
 
   return (
-    <Panel title="押金">
+    <Panel title="??">
       <img
-        className="mb-4 w-full max-w-xs rounded-panel border border-ink-line bg-white"
+        className="mb-4 w-full max-w-xs rounded-panel border border-ink-line bg-white p-2 shadow-sm"
         src="/api/config/alipay-qr"
-        alt="支付宝收款码"
+        alt="??????"
       />
-      <p className="mb-2 text-sm text-ink-mute">付款截图</p>
+      <p className="mb-2 text-sm text-ink-mute">????</p>
       <DissolveUploader onFiles={(files) => void uploadShot(files)} accept="image/*" />
       {deposit ? (
         <div className="mt-5 grid gap-3">
-          <Field label="金额（分）">
+          <Field label="?????">
             <TextInput
               type="number"
               value={deposit.amount ?? ""}
@@ -154,27 +154,27 @@ export default function BorrowWizard() {
               }
             />
           </Field>
-          <Field label="支付时间">
+          <Field label="????">
             <TextInput
               value={deposit.paid_at}
               onChange={(e) => setDeposit({ ...deposit, paid_at: e.target.value })}
             />
           </Field>
-          <Field label="订单号">
+          <Field label="???">
             <TextInput
               value={deposit.order_no}
               onChange={(e) => setDeposit({ ...deposit, order_no: e.target.value })}
               className="font-mono"
             />
           </Field>
-          <Field label="商家订单号">
+          <Field label="?????">
             <TextInput
               value={deposit.merchant_order_no}
               onChange={(e) => setDeposit({ ...deposit, merchant_order_no: e.target.value })}
               className="font-mono"
             />
           </Field>
-          <Field label="收款方">
+          <Field label="???">
             <TextInput
               value={deposit.payee_name}
               onChange={(e) => setDeposit({ ...deposit, payee_name: e.target.value })}
@@ -182,13 +182,15 @@ export default function BorrowWizard() {
           </Field>
           <div className="flex flex-wrap gap-3 pt-2">
             <button type="button" className="ghost-btn" onClick={() => void saveFields()}>
-              保存
+              ??
             </button>
           </div>
-          <LiquidButton label="确认提交" onClick={() => void confirm()} height={88} />
+          <div className="pt-1">
+            <LiquidButton label="????" onClick={() => void confirm()} />
+          </div>
         </div>
       ) : null}
-      {error ? <p className="mt-3 text-sm text-rose-300">{error}</p> : null}
+      {error ? <p className="mt-3 text-sm text-rose-600">{error}</p> : null}
     </Panel>
   );
 }

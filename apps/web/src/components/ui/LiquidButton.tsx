@@ -1,33 +1,25 @@
-import { useMemo } from "react";
-import { LiquidCallCta } from "../leibox/liquid-call-cta/LiquidCallCta";
-
-/** LeiBox liquid CTA — primary action maps to onAction("book"). */
+/** 玻璃折射高光主按钮（CSS 特效，非 LeiBox 整组件） */
 export function LiquidButton({
   label,
   onClick,
   disabled,
-  height = 96,
+  type = "button",
 }: {
   label: string;
   onClick?: () => void;
   disabled?: boolean;
+  type?: "button" | "submit";
+  /** @deprecated 保留兼容，已不再使用 */
   height?: number;
 }) {
-  const options = useMemo(
-    () => ({
-      label,
-      disabled: Boolean(disabled),
-      height,
-      onAction: (action: "book" | "highlights" | "profile") => {
-        if (action === "book" && !disabled) onClick?.();
-      },
-    }),
-    [label, disabled, height, onClick],
-  );
-
   return (
-    <div className="glass-stage w-full max-w-md overflow-hidden">
-      <LiquidCallCta options={options} className="relative z-[1] w-full" />
-    </div>
+    <button
+      type={type}
+      className="glass-btn-primary"
+      disabled={disabled}
+      onClick={onClick}
+    >
+      {label}
+    </button>
   );
 }

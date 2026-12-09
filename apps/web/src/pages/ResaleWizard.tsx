@@ -15,7 +15,7 @@ export default function ResaleWizard() {
   async function submit() {
     setError("");
     if (!files.length) {
-      setError("需要证明文件");
+      setError("??????");
       return;
     }
     const body = new FormData();
@@ -25,22 +25,18 @@ export default function ResaleWizard() {
       await api("/api/resales", { method: "POST", body });
       navigate("/mine");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "提交失败");
+      setError(err instanceof Error ? err.message : "????");
     }
   }
 
   return (
-    <Panel title="转销">
+    <Panel title="??">
       <BarcodeText value={barcode} />
-      <p className="mb-2 mt-4 text-sm text-ink-mute">证明</p>
-      <DissolveUploader
-        multiple
-        accept="image/*,.pdf"
-        onFiles={(picked) => setFiles(picked)}
-      />
-      {error ? <p className="mt-3 text-sm text-rose-300">{error}</p> : null}
+      <p className="mb-2 mt-4 text-sm text-ink-mute">??</p>
+      <DissolveUploader multiple accept="image/*,.pdf" onFiles={(picked) => setFiles(picked)} />
+      {error ? <p className="mt-3 text-sm text-rose-600">{error}</p> : null}
       <div className="mt-4">
-        <LiquidButton label="提交" onClick={() => void submit()} height={88} />
+        <LiquidButton label="??" onClick={() => void submit()} />
       </div>
     </Panel>
   );

@@ -18,7 +18,7 @@ export default function LoginPage() {
       await login(username, password);
       navigate("/");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "登录失败");
+      setError(err instanceof Error ? err.message : "????");
     }
   }
 
@@ -28,12 +28,12 @@ export default function LoginPage() {
   }
 
   return (
-    <Panel title="登录" className="max-w-lg">
+    <Panel title="??" className="max-w-lg">
       <form className="grid gap-4" onSubmit={onSubmit}>
-        <Field label="用户名">
+        <Field label="???">
           <TextInput value={username} onChange={(e) => setUsername(e.target.value)} required />
         </Field>
-        <Field label="密码">
+        <Field label="??">
           <TextInput
             type="password"
             value={password}
@@ -41,17 +41,17 @@ export default function LoginPage() {
             required
           />
         </Field>
-        {error ? <p className="text-sm text-rose-300">{error}</p> : null}
+        {error ? <p className="text-sm text-rose-600">{error}</p> : null}
         <button type="submit" className="sr-only">
-          登录
+          ??
         </button>
       </form>
-      <div className="mt-2">
-        <LiquidButton label="登录" onClick={() => void doLogin()} height={88} />
+      <div className="mt-3">
+        <LiquidButton label="??" onClick={() => void doLogin()} />
       </div>
       <p className="mt-4 text-sm text-ink-mute">
         <Link className="text-optic no-underline" to="/register">
-          注册
+          ??
         </Link>
       </p>
     </Panel>
