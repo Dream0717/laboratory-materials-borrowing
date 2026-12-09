@@ -51,7 +51,7 @@ export default function ApprovalsPage() {
         {notes.map((n) => (
           <li
             key={n.id}
-            className="flex flex-wrap items-center justify-between gap-3 rounded-control border border-ink-line/70 bg-ink-bg/40 px-3 py-3"
+            className="flex flex-wrap items-center justify-between gap-3 rounded-control border border-white/10 bg-white/[0.03] px-3 py-3 backdrop-blur-sm"
           >
             <span className="text-sm">
               {n.title} · {n.ref_type} #{n.ref_id}

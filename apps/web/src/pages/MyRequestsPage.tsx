@@ -28,7 +28,7 @@ export default function MyRequestsPage() {
         {items.map((it) => (
           <li
             key={`${it.type}-${it.id}`}
-            className="flex flex-wrap items-center justify-between gap-2 rounded-control border border-ink-line/70 bg-ink-bg/40 px-3 py-3"
+            className="flex flex-wrap items-center justify-between gap-2 rounded-control border border-white/10 bg-white/[0.03] px-3 py-3 backdrop-blur-sm"
           >
             <span className="text-sm">
               {it.type} #{it.id}

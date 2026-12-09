@@ -26,8 +26,8 @@ export function LiquidButton({
   );
 
   return (
-    <div className="w-full max-w-md overflow-hidden rounded-panel">
-      <LiquidCallCta options={options} className="w-full" />
+    <div className="glass-stage w-full max-w-md overflow-hidden">
+      <LiquidCallCta options={options} className="relative z-[1] w-full" />
     </div>
   );
 }

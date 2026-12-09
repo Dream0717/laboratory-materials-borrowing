@@ -10,8 +10,10 @@ export function Panel({
   className?: string;
 }) {
   return (
-    <section className={`glass-panel p-5 md:p-6 ${className}`}>
-      {title ? <h1 className="mb-4 text-xl font-semibold tracking-wide text-ink-text">{title}</h1> : null}
+    <section className={`glass-panel p-5 md:p-7 ${className}`}>
+      {title ? (
+        <h1 className="mb-5 text-xl font-semibold tracking-[0.04em] text-ink-text">{title}</h1>
+      ) : null}
       {children}
     </section>
   );

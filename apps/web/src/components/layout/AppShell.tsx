@@ -1,17 +1,35 @@
 import { useMemo, type ReactNode } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../../auth/AuthContext";
 import { LiquidGlassNavigation } from "../leibox/liquid-glass-navigation/LiquidGlassNavigation";
 import AdminTodoHost from "../AdminTodoHost";
 
+function Chip({
+  to,
+  children,
+  active,
+}: {
+  to: string;
+  children: ReactNode;
+  active?: boolean;
+}) {
+  return (
+    <Link to={to} className={`glass-chip ${active ? "glass-chip-active" : ""}`}>
+      {children}
+    </Link>
+  );
+}
+
 export function AppShell({ children }: { children: ReactNode }) {
   const { user, logout, loading } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
 
   const glassOptions = useMemo(
     () => ({
-      height: 108,
+      height: 168,
       onAction: (menu: "product" | "resources" | "company", _label: string) => {
+        // LeiBox demo groups → 业务路由映射
         if (menu === "product") navigate(user?.status === "active" ? "/handle" : "/login");
         if (menu === "resources") navigate(user?.status === "active" ? "/mine" : "/login");
         if (menu === "company") navigate("/");
@@ -28,35 +46,22 @@ export function AppShell({ children }: { children: ReactNode }) {
     );
   }
 
+  const path = location.pathname;
+
   return (
-    <div className="mx-auto min-h-screen max-w-6xl px-4 pb-16 pt-6 md:px-6">
-      <header className="mb-6 grid gap-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <Link to="/" className="text-lg font-semibold tracking-[0.08em] text-ink-text no-underline">
-            物料台账
-          </Link>
-          <nav className="flex flex-wrap items-center gap-3 text-sm">
-            <Link className="text-ink-mute no-underline hover:text-optic" to="/">
-              查询
+    <div className="mx-auto min-h-screen max-w-6xl px-4 pb-16 pt-5 md:px-6">
+      <header className="mb-7 grid gap-4">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <Link
+              to="/"
+              className="text-xl font-semibold tracking-[0.12em] text-ink-text no-underline"
+            >
+              物料台账
             </Link>
-            {user?.status === "active" ? (
-              <>
-                <Link className="text-ink-mute no-underline hover:text-optic" to="/handle">
-                  办理
-                </Link>
-                <Link className="text-ink-mute no-underline hover:text-optic" to="/mine">
-                  我的
-                </Link>
-                <Link className="text-ink-mute no-underline hover:text-optic" to="/feedback">
-                  反馈
-                </Link>
-              </>
-            ) : null}
-            {user?.role === "admin" ? (
-              <Link className="text-ink-mute no-underline hover:text-optic" to="/admin/todos">
-                待办
-              </Link>
-            ) : null}
+            <p className="mt-1 text-xs text-ink-mute">玻璃折射导航 · 工位台账</p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
             {user ? (
               <>
                 <span className="font-mono text-xs text-barcode">{user.username}</span>
@@ -65,18 +70,51 @@ export function AppShell({ children }: { children: ReactNode }) {
                 </button>
               </>
             ) : (
-              <Link className="ghost-btn no-underline" to="/login">
+              <Chip to="/login" active={path === "/login"}>
                 登录
-              </Link>
+              </Chip>
             )}
-          </nav>
+          </div>
         </div>
-        <div className="overflow-hidden rounded-panel border border-ink-line/60 bg-ink-panel/50">
-          <LiquidGlassNavigation options={glassOptions} className="w-full" />
+
+        {/* LeiBox liquid-glass-navigation：全站主视觉导航 */}
+        <div className="glass-stage">
+          <LiquidGlassNavigation options={glassOptions} className="relative z-[1] w-full" />
         </div>
+
+        {/* 玻璃芯片：覆盖演示菜单未覆盖的业务入口 */}
+        <nav className="flex flex-wrap gap-2">
+          <Chip to="/" active={path === "/"}>
+            查询
+          </Chip>
+          {user?.status === "active" ? (
+            <>
+              <Chip to="/handle" active={path.startsWith("/handle") || path.startsWith("/borrow") || path.startsWith("/resale")}>
+                办理
+              </Chip>
+              <Chip to="/mine" active={path.startsWith("/mine")}>
+                我的
+              </Chip>
+              <Chip to="/feedback" active={path.startsWith("/feedback")}>
+                反馈
+              </Chip>
+            </>
+          ) : null}
+          {user?.role === "admin" ? (
+            <Chip to="/admin/todos" active={path.startsWith("/admin")}>
+              待办
+            </Chip>
+          ) : null}
+          {!user ? (
+            <Chip to="/register" active={path === "/register"}>
+              注册
+            </Chip>
+          ) : null}
+        </nav>
       </header>
+
       <AdminTodoHost />
-      {children}
+      <main className="grid gap-5">{children}</main>
     </div>
   );
 }

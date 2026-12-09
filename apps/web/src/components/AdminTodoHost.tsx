@@ -34,7 +34,7 @@ export default function AdminTodoHost() {
   if (!user || user.role !== "admin" || !open || notes.length === 0) return null;
 
   return (
-    <div className="fixed inset-0 z-40 grid place-items-center bg-black/45 p-4">
+    <div className="fixed inset-0 z-40 grid place-items-center bg-black/50 p-4 backdrop-blur-sm">
       <div className="glass-panel w-full max-w-md p-5">
         <h2 className="mb-3 text-lg font-semibold">待处理</h2>
         <ul className="mb-4 grid gap-2 text-sm text-ink-mute">
@@ -43,7 +43,11 @@ export default function AdminTodoHost() {
           ))}
         </ul>
         <div className="flex gap-3">
-          <Link className="ghost-btn border-optic/50 text-optic no-underline" to="/admin/todos" onClick={() => setOpen(false)}>
+          <Link
+            className="ghost-btn border-optic/50 text-optic no-underline"
+            to="/admin/todos"
+            onClick={() => setOpen(false)}
+          >
             查看
           </Link>
           <button type="button" className="ghost-btn" onClick={() => setOpen(false)}>

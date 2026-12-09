@@ -26,11 +26,11 @@ export default {
         mono: ['"IBM Plex Mono"', "Consolas", "monospace"],
       },
       borderRadius: {
-        panel: "12px",
-        control: "10px",
+        panel: "16px",
+        control: "12px",
       },
       boxShadow: {
-        panel: "0 18px 40px rgba(0,0,0,0.28)",
+        panel: "0 24px 48px rgba(0,0,0,0.35)",
       },
     },
   },

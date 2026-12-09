@@ -76,7 +76,7 @@ export function DissolveUploader({
   );
 
   return (
-    <div className="rounded-panel border border-ink-line/70 bg-ink-bg/40 p-3">
+    <div className="glass-stage p-3">
       <input
         ref={inputRef}
         type="file"
@@ -85,7 +85,7 @@ export function DissolveUploader({
         multiple={multiple}
         onChange={onPick}
       />
-      <UploadTray options={options} className="min-h-[120px] w-full" />
+      <UploadTray options={options} className="relative z-[1] min-h-[120px] w-full" />
     </div>
   );
 }
