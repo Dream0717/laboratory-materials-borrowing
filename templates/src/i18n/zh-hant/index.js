@@ -47,7 +47,7 @@ export default {
     next: '下一頁',
     admin_name: '管理員 HikLink 帳號',
     password: '密碼',
-    confirm_password: '確認密碼',
+    confirm_password: '確認新密碼',
     staff_name: 'HikLink 帳號',
     staff_name_hint: '帳戶名請使用 HikLink 帳號',
     real_name: '姓名',
@@ -162,11 +162,11 @@ export default {
     deposit_pay_account: '付款帳號/單號',
     deposit_confirm: '我已核對截圖與付款資訊，確認無誤',
     uploaded: '已上傳',
-    ocr_hint: '已上傳截圖，請核對並補全付款資訊後確認提交',
+    ocr_hint: '請核對付款資訊後提交',
     request_return: '掃碼歸還',
     request_return_tip: '請輸入序列號確認後提交歸還申請',
-    extend: '延期7天',
-    extend_ok: '已延期7天（無需再交押金）',
+    extend: '延期',
+    extend_ok: '延期成功',
     cancel: '取消申請',
     pending_approve: '待審批',
     pending_return: '待驗收',
@@ -194,12 +194,58 @@ export default {
     suggestion_content: '建議內容',
     suggestion_submitter: '提交人',
     suggestion_required: '請填寫建議內容',
+    suggestion_failed: '建議提交失敗',
     todo_pending: '待辦',
     todo_done: '已辦理',
     todo_complete: '意見回饋',
     todo_complete_tip: '可填寫辦理備註（可選）',
     todo_handler: '辦理人',
     todo_handled_time: '辦理時間'
+    ,resale: '轉銷申請'
+    ,resale_admin: '轉銷審批'
+    ,resale_submit: '提交轉銷申請'
+    ,resale_material: '選擇在庫物料'
+    ,resale_borrow: '從本人借用中申請轉銷'
+    ,resale_borrow_hint: '借用單轉銷時選擇對應借用單'
+    ,resale_reason: '申請原因'
+    ,resale_attachment: '附件（PDF、圖片、Excel、TXT、DOCX）'
+    ,resale_approve: '通過'
+    ,resale_reject: '駁回'
+    ,resale_processed: '已處理'
+    ,resale_submitted: '轉銷申請已提交'
+    ,resale_reviewed: '轉銷審批已處理'
+    ,payment_code_tip: '請使用收款碼繳納押金'
+    ,extend_pending: '延期審批中'
+    ,extend_apply: '延期申請'
+    ,extend_apply_message: '請輸入延期天數，提交後由管理員審批。'
+    ,extend_days: '延期天數'
+    ,extend_invalid: '延期天數應為1至365天'
+    ,extend_submitted: '延期申請已提交，等待管理員審批'
+    ,serial_invalid: '序列號不屬於當前借用中的物料'
+    ,attachment_reading: '正在讀取附件…'
+    ,attachment_unsupported: '此格式暫不支援線上預覽，請下載附件查看。'
+    ,attachment_failed: '附件讀取失敗，請下載後查看。'
+    ,edit_deposit: '改押金'
+    ,material_id: '物料ID'
+    ,reason: '原因'
+    ,fill_type_name: '請填寫產品類型與產品名稱'
+    ,choose_due_date: '請選擇歸還日期'
+    ,fill_borrow_required: '請完整填寫借用事宜、使用單位、用途、責任人'
+    ,due_return_date: '應還日期'
+    ,product_type_short: '類型'
+    ,profile_updated: '個人資料已更新'
+    ,password_mismatch: '兩次密碼不一致'
+    ,material_info: '物料資訊'
+    ,save_profile: '儲存個人資料'
+    ,new_password: '新密碼（留空不改）'
+    ,account_settings: '帳號設定'
+    ,email_hint: '請填寫HikLink外部郵箱'
+    ,email: '郵箱'
+    ,payment_code_alt: '收款碼'
+    ,extend_processed: '延期審批已處理'
+    ,extend_reject: '駁回延期'
+    ,extend_agree: '同意延期'
+    ,extend_approve_tab: '延期審批'
   },
   contact: '立即溝通',
   sendmessage: '給他發一條消息',
@@ -233,6 +279,12 @@ export default {
   next: '下一頁',
   no_data: '沒有更多數據',
   submit: '確認',
+  attachment: '附件',
+  no_data: '暫無資料',
+  no_match: '沒有符合的資料',
+  download_blocked: '瀏覽器禁止了檔案下載',
+  created: '建立成功',
+  updated: '修改成功',
   cancel: '取消',
   close: '關閉',
   estimate: '預估運費',

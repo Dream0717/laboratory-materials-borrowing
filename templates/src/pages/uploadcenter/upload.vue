@@ -1,4 +1,4 @@
-﻿<template>
+<template>
   <q-page class="page-shell">
     <template>
       <div class="page-shell-tabs"><div>
@@ -39,4 +39,5 @@ export default {
   }
 }
 </script>
+
 

@@ -11,8 +11,8 @@
         :columns="columns"
         hide-bottom
         :pagination.sync="pagination"
-        no-data-label="暂无数据"
-        no-results-label="没有匹配的数据"
+        :no-data-label="$t('no_data')"
+        :no-results-label="$t('no_match')"
         :table-style="{ height: height }"
         flat
         bordered
@@ -1043,7 +1043,7 @@ export default {
             _this.newDataCancel()
             if (res.detail === 'success') {
               _this.$q.notify({
-                message: '创建成功',
+                message: this.$t('created'),
                 icon: 'check',
                 color: 'green'
               })
@@ -1147,7 +1147,7 @@ export default {
             _this.getList()
             if (res.detail === 'success') {
               _this.$q.notify({
-                message: '修改成功',
+                message: this.$t('updated'),
                 icon: 'check',
                 color: 'green'
               })
@@ -1460,3 +1460,4 @@ export default {
   destroyed () {}
 }
 </script>
+

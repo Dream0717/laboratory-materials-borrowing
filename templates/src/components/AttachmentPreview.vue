@@ -4,7 +4,7 @@
       <q-card-section class="row items-center q-py-sm"><div class="text-subtitle1">{{ fileName }}</div><q-space /><q-btn flat round icon="close" v-close-popup /></q-card-section>
       <q-separator />
       <q-card-section class="col scroll text-center">
-        <div v-if="loading" class="q-pa-lg">正在读取附件…</div>
+        <div v-if="loading" class="q-pa-lg">{{ $t('labborrow.attachment_reading') }}</div>
         <img v-else-if="kind === 'image'" :src="url" style="max-width: 100%; max-height: 100%" />
         <iframe v-else-if="kind === 'pdf'" :src="url" style="width: 100%; height: 100%; min-height: 75vh; border: 0" />
         <pre v-else-if="kind === 'text' || kind === 'docx'" class="text-left" style="white-space: pre-wrap">{{ text }}</pre>
@@ -12,7 +12,7 @@
           <q-tabs v-model="sheetName" dense align="left"><q-tab v-for="name in sheetNames" :key="name" :name="name" :label="name" /></q-tabs>
           <q-markup-table dense flat bordered><tbody><tr v-for="(row, rowIndex) in sheetRows" :key="rowIndex"><td v-for="(cell, cellIndex) in row" :key="cellIndex">{{ cell }}</td></tr></tbody></q-markup-table>
         </div>
-        <div v-else class="q-pa-lg">此格式暂不支持在线预览，请下载附件查看。</div>
+        <div v-else class="q-pa-lg">{{ $t('labborrow.attachment_unsupported') }}</div>
       </q-card-section>
     </q-card>
   </q-dialog>
@@ -62,9 +62,10 @@ export default {
           this.text = Array.from(document.getElementsByTagName('w:p')).map(p => p.textContent).join('\n')
         }
       } catch (error) {
-        this.text = '附件读取失败，请下载后查看。'
+        this.text = this.$t('labborrow.attachment_failed')
       } finally { this.loading = false }
     }
   }
 }
 </script>
+

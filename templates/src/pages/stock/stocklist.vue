@@ -125,9 +125,7 @@
                             color="orange"
                             icon="add_shopping_cart"
                             @click="addToCart(item)"
-                          >
-                            <q-tooltip>{{ $t('labborrow.add_to_cart') }}</q-tooltip>
-                          </q-btn>
+                          />
                           <q-btn
                             v-if="item.status === 'in_stock'"
                             dense
@@ -135,10 +133,8 @@
                             color="primary"
                             icon="login"
                             @click="startBorrow([item])"
-                          >
-                            <q-tooltip>{{ $t('labborrow.borrow') }}</q-tooltip>
-                          </q-btn>
-                          <q-btn dense flat color="primary" label="改押金" @click="openDeposit(item)" />
+                          />
+                          <q-btn dense flat color="primary" :label="$t('labborrow.edit_deposit')" @click="openDeposit(item)" />
                           <q-btn
                             v-if="isManager"
                             dense
@@ -146,9 +142,7 @@
                             color="purple"
                             icon="view_week"
                             @click="showBarcode(item)"
-                          >
-                            <q-tooltip>{{ $t('labborrow.show_barcode') }}</q-tooltip>
-                          </q-btn>
+                          />
                           <q-btn
                             v-if="isManager"
                             dense
@@ -156,9 +150,7 @@
                             color="negative"
                             icon="delete"
                             @click="removeRow(item)"
-                          >
-                            <q-tooltip>删除物料</q-tooltip>
-                          </q-btn>
+                          />
                         </td>
                       </tr>
                     </tbody>
@@ -484,11 +476,11 @@ export default {
     },
     submitBorrow () {
       if (!this.form.borrow_matter || !this.form.use_org || !this.form.usage_purpose || !this.form.responsible_person) {
-        Notify.create({ message: '请完整填写借用事宜、使用单位、用途、责任人', color: 'warning' })
+        Notify.create({ message: this.$t('labborrow.fill_borrow_required'), color: 'warning' })
         return
       }
       if (!this.form.due_date) {
-        Notify.create({ message: '请选择归还日期', color: 'warning' })
+        Notify.create({ message: this.$t('labborrow.choose_due_date'), color: 'warning' })
         return
       }
       const ids = this.borrowTargets.map(t => t.id)
@@ -628,3 +620,4 @@ export default {
   }
 }
 </script>
+

@@ -210,7 +210,7 @@ export default {
       this.commitType()
       this.commitName()
       if (!this.form.product_type || !this.form.product_name) {
-        Notify.create({ message: '请填写产品类型与产品名称', color: 'warning' })
+        Notify.create({ message: this.$t('labborrow.fill_type_name'), color: 'warning' })
         return
       }
       if (!this.serials.length) {
@@ -251,3 +251,4 @@ export default {
   }
 }
 </script>
+

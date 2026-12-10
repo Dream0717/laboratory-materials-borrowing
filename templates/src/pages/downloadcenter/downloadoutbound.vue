@@ -10,8 +10,8 @@
         :columns="columns"
         hide-bottom
         :pagination.sync="pagination"
-        no-data-label="暂无数据"
-        no-results-label="没有匹配的数据"
+        :no-data-label="$t('no_data')"
+        :no-results-label="$t('no_match')"
         :table-style="{ height: height }"
         flat
         bordered
@@ -364,7 +364,7 @@ export default {
         const status = exportFile(_this.pathname + 'list' + formattedString + '.csv', '\uFEFF' + res.data, 'text/csv')
         if (status !== true) {
           _this.$q.notify({
-            message: '浏览器禁止了文件下载',
+            message: this.$t('download_blocked'),
             color: 'negative',
             icon: 'warning'
           })
@@ -379,7 +379,7 @@ export default {
         const status = exportFile(_this.pathname + 'detail' + formattedString + '.csv', '\uFEFF' + res.data, 'text/csv')
         if (status !== true) {
           _this.$q.notify({
-            message: '浏览器禁止了文件下载',
+            message: this.$t('download_blocked'),
             color: 'negative',
             icon: 'warning'
           })
@@ -426,3 +426,4 @@ export default {
   destroyed () {}
 }
 </script>
+

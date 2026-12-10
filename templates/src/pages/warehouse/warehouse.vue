@@ -1,4 +1,4 @@
-﻿<template>
+<template>
   <q-page class="page-shell">
     <div class="page-shell-tabs">
       <q-tabs v-model="detaillink" dense align="left">
@@ -24,3 +24,4 @@ export default {
   }
 }
 </script>
+

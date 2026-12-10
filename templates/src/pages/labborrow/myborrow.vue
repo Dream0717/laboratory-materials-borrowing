@@ -82,7 +82,7 @@
                 outline
                 color="primary"
                 class="q-ma-xs"
-                :label="props.row.extend_request_status === 'pending' ? '延期审批中' : $t('labborrow.extend')"
+                :label="props.row.extend_request_status === 'pending' ? $t('labborrow.extend_pending') : $t('labborrow.extend')"
                 :disable="props.row.extend_request_status === 'pending'"
                 @click="extendDueGroup(props.row)"
               />
@@ -151,8 +151,8 @@
         <q-card-section>
           <div class="text-h6">{{ $t('labborrow.submit_deposit') }}</div>
           <div class="text-center q-my-sm">
-            <div class="text-caption">请使用以下收款码缴纳押金</div>
-            <img :src="paymentCodeUrl" alt="收款码" style="max-width: 220px; max-height: 220px" />
+            <div class="text-caption">{{ $t('labborrow.payment_code_tip') }}</div>
+            <img :src="paymentCodeUrl" :alt="$t('labborrow.payment_code_alt')" style="max-width: 220px; max-height: 220px" />
           </div>
           <div class="text-caption">
             <span v-if="current.is_group">
@@ -393,7 +393,7 @@ export default {
         const scannedCode = String(serial).trim()
         const target = pending.find(item => item.serial_no === scannedCode || item.barcode === scannedCode)
         if (!target) {
-          Notify.create({ message: '序列号不属于当前借用中的物料', color: 'negative' })
+          Notify.create({ message: this.$t('labborrow.serial_invalid'), color: 'negative' })
           return
         }
         postauth('labborrow/borrow/' + target.id + '/request_return/', { serial_no: serial }).then(() => {
@@ -406,18 +406,18 @@ export default {
       const targets = (group.items || []).filter(i => i.status === 'borrowed')
       if (!targets.length) return
       this.$q.dialog({
-        title: '延期申请',
-        message: '请输入希望延期的天数，提交后由管理员审批。',
-        prompt: { model: '7', type: 'number', label: '延期天数' },
+        title: this.$t('labborrow.extend_apply'),
+        message: this.$t('labborrow.extend_apply_message'),
+        prompt: { model: '7', type: 'number', label: this.$t('labborrow.extend_days') },
         cancel: true
       }).onOk(days => {
         const value = Number(days)
         if (!value || value < 1 || value > 365) {
-          Notify.create({ message: '延期天数应为1至365天', color: 'negative' })
+          Notify.create({ message: this.$t('labborrow.extend_invalid'), color: 'negative' })
           return
         }
         Promise.all(targets.map(i => postauth('labborrow/borrow/' + i.id + '/extend/', { days: value }))).then(() => {
-          Notify.create({ message: '延期申请已提交，等待管理员审批', color: 'positive' })
+          Notify.create({ message: this.$t('labborrow.extend_submitted'), color: 'positive' })
           this.getList()
         })
       })
@@ -440,3 +440,4 @@ export default {
   }
 }
 </script>
+

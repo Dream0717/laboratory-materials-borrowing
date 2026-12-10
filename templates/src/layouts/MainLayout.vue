@@ -460,8 +460,8 @@
             stack-label
             hide-bottom-space
             type="email"
-            label="邮箱"
-            hint="请填写HikLink外部邮箱"
+            :label="$t('labborrow.email')"
+            :hint="$t('labborrow.email_hint')"
             v-model="registerform.email"
             @keyup.enter="Register()"
           />
@@ -774,7 +774,7 @@ export default {
         return
       }
       if (!_this.registerform.email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(_this.registerform.email)) {
-        _this.$q.notify({ message: '请输入有效邮箱（请填写HikLink外部邮箱）', color: 'negative', icon: 'close' })
+        _this.$q.notify({ message: _this.$t('labborrow.email_hint'), color: 'negative', icon: 'close' })
         return
       }
       if (_this.registerMode === 'user' && !_this.registerform.staff_type) {
@@ -963,3 +963,4 @@ export default {
   width: 100%;
 }
 </style>
+

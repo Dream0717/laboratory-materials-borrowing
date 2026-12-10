@@ -47,7 +47,7 @@ export default {
     next: '下一页',
     admin_name: '管理员 HikLink 账号',
     password: '密码',
-    confirm_password: '确认密码',
+    confirm_password: '确认新密码',
     staff_name: 'HikLink 账号',
     staff_name_hint: '账户名请使用 HikLink 账号',
     real_name: '姓名',
@@ -157,11 +157,11 @@ export default {
     deposit_pay_account: '付款账号/单号',
     deposit_confirm: '我已核对截图与付款信息，确认无误',
     uploaded: '已上传',
-    ocr_hint: '已上传截图，请核对并补全付款信息后确认提交（OCR 结果可改）',
+    ocr_hint: '请核对付款信息后提交',
     request_return: '扫码归还',
     request_return_tip: '请输入序列号确认后提交归还申请',
-    extend: '延期7天',
-    extend_ok: '已延期7天（无需再交押金）',
+    extend: '延期',
+    extend_ok: '延期成功',
     cancel: '取消申请',
     pending_approve: '待审批',
     pending_return: '待验收',
@@ -189,12 +189,58 @@ export default {
     suggestion_content: '建议内容',
     suggestion_submitter: '提交人',
     suggestion_required: '请填写建议内容',
+    suggestion_failed: '建议提交失败',
     todo_pending: '待办',
     todo_done: '已办理',
     todo_complete: '意见反馈',
     todo_complete_tip: '可填写办理备注（可选）',
     todo_handler: '办理人',
     todo_handled_time: '办理时间'
+    ,resale: '转销申请'
+    ,resale_admin: '转销审批'
+    ,resale_submit: '提交转销申请'
+    ,resale_material: '选择在库物料'
+    ,resale_borrow: '从本人借用中申请转销'
+    ,resale_borrow_hint: '借用单转销时选择对应借用单'
+    ,resale_reason: '申请原因'
+    ,resale_attachment: '附件（PDF、图片、Excel、TXT、DOCX）'
+    ,resale_approve: '通过'
+    ,resale_reject: '驳回'
+    ,resale_processed: '已处理'
+    ,resale_submitted: '转销申请已提交'
+    ,resale_reviewed: '转销审批已处理'
+    ,payment_code_tip: '请使用收款码缴纳押金'
+    ,extend_pending: '延期审批中'
+    ,extend_apply: '延期申请'
+    ,extend_apply_message: '请输入延期天数，提交后由管理员审批。'
+    ,extend_days: '延期天数'
+    ,extend_invalid: '延期天数应为1至365天'
+    ,extend_submitted: '延期申请已提交，等待管理员审批'
+    ,serial_invalid: '序列号不属于当前借用中的物料'
+    ,attachment_reading: '正在读取附件…'
+    ,attachment_unsupported: '此格式暂不支持在线预览，请下载附件查看。'
+    ,attachment_failed: '附件读取失败，请下载后查看。'
+    ,edit_deposit: '改押金'
+    ,material_id: '物料ID'
+    ,reason: '原因'
+    ,fill_type_name: '请填写产品类型与产品名称'
+    ,choose_due_date: '请选择归还日期'
+    ,fill_borrow_required: '请完整填写借用事宜、使用单位、用途、责任人'
+    ,due_return_date: '应还日期'
+    ,product_type_short: '类型'
+    ,profile_updated: '个人资料已更新'
+    ,password_mismatch: '两次密码不一致'
+    ,material_info: '物料信息'
+    ,save_profile: '保存个人资料'
+    ,new_password: '新密码（留空不改）'
+    ,account_settings: '账号设置'
+    ,email_hint: '请填写HikLink外部邮箱'
+    ,email: '邮箱'
+    ,payment_code_alt: '收款码'
+    ,extend_processed: '延期审批已处理'
+    ,extend_reject: '驳回延期'
+    ,extend_agree: '同意延期'
+    ,extend_approve_tab: '延期审批'
   },
   contact: '立即沟通',
   sendmessage: '给他发一条消息',
@@ -228,6 +274,12 @@ export default {
   next: '下一页',
   no_data: '没有更多数据',
   submit: '确认',
+  attachment: '附件',
+  no_data: '暂无数据',
+  no_match: '没有匹配的数据',
+  download_blocked: '浏览器禁止了文件下载',
+  created: '创建成功',
+  updated: '修改成功',
   cancel: '取消',
   close: '关闭',
   estimate: '预估运费',

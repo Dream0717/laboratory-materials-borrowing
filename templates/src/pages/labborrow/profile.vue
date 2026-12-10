@@ -28,7 +28,7 @@
               </q-item>
               <q-item>
                 <q-item-section>
-                  <q-item-label overline>邮箱</q-item-label>
+                  <q-item-label overline>{{ $t('labborrow.email') }}</q-item-label>
                   <q-item-label>{{ profile.email || '-' }}</q-item-label>
                 </q-item-section>
               </q-item>
@@ -50,27 +50,27 @@
       </q-card-section>
       <q-separator />
       <q-card-section>
-        <div class="text-subtitle1 q-mb-sm">账号设置</div>
+        <div class="text-subtitle1 q-mb-sm">{{ $t('labborrow.account_settings') }}</div>
         <div class="row q-col-gutter-md">
           <div class="col-12 col-md-4">
-            <q-input dense outlined type="email" v-model="email" label="邮箱" hint="请填写HikLink外部邮箱" />
+            <q-input dense outlined type="email" v-model="email" :label="$t('labborrow.email')" :hint="$t('labborrow.email_hint')" />
           </div>
           <div class="col-12 col-md-4">
-            <q-input dense outlined type="password" v-model="password" label="新密码（留空表示不修改）" />
+            <q-input dense outlined type="password" v-model="password" :label="$t('labborrow.new_password')" />
           </div>
           <div class="col-12 col-md-4" v-if="password">
-            <q-input dense outlined type="password" v-model="password2" label="确认新密码" />
+            <q-input dense outlined type="password" v-model="password2" :label="$t('labborrow.confirm_password')" />
           </div>
         </div>
-        <q-btn class="q-mt-md" color="primary" label="保存个人资料" :loading="saving" @click="saveProfile" />
+        <q-btn class="q-mt-md" color="primary" :label="$t('labborrow.save_profile')" :loading="saving" @click="saveProfile" />
       </q-card-section>
       <q-separator />
       <q-card-section>
-        <div class="text-subtitle1 q-mb-sm">物料信息</div>
+        <div class="text-subtitle1 q-mb-sm">{{ $t('labborrow.material_info') }}</div>
         <q-table flat bordered row-key="id" :data="materials" :columns="materialColumns" :loading="loading" :pagination="{ rowsPerPage: 10 }" />
       </q-card-section>
       <q-card-section>
-        <div class="text-subtitle1 q-mb-sm">我的借用</div>
+        <div class="text-subtitle1 q-mb-sm">{{ $t('labborrow.myborrow') }}</div>
         <q-table flat bordered row-key="id" :data="myBorrows" :columns="borrowColumns" :loading="loading" :pagination="{ rowsPerPage: 10 }" />
       </q-card-section>
       <q-card-actions>
@@ -97,17 +97,17 @@ export default {
       loading: false,
       saving: false,
       materialColumns: [
-        { name: 'product_type', label: '类型', field: 'product_type', align: 'left' },
-        { name: 'product_name', label: '物料名称', field: 'product_name', align: 'left' },
-        { name: 'serial_no', label: '序列号', field: 'serial_no', align: 'left' },
-        { name: 'status_label', label: '状态', field: 'status_label', align: 'center' },
-        { name: 'location', label: '存放位置', field: 'location', align: 'left' }
+        { name: 'product_type', label: this.$t('labborrow.product_type_short'), field: 'product_type', align: 'left' },
+        { name: 'product_name', label: this.$t('labborrow.product_name'), field: 'product_name', align: 'left' },
+        { name: 'serial_no', label: this.$t('labborrow.serial_no'), field: 'serial_no', align: 'left' },
+        { name: 'status_label', label: this.$t('labborrow.status'), field: 'status_label', align: 'center' },
+        { name: 'location', label: this.$t('labborrow.location'), field: 'location', align: 'left' }
       ],
       borrowColumns: [
-        { name: 'product_name', label: '物料名称', field: 'product_name', align: 'left' },
-        { name: 'serial_no', label: '序列号', field: 'serial_no', align: 'left' },
-        { name: 'status_label', label: '状态', field: 'status_label', align: 'center' },
-        { name: 'due_date', label: '应还日期', field: 'due_date', align: 'center' }
+        { name: 'product_name', label: this.$t('labborrow.product_name'), field: 'product_name', align: 'left' },
+        { name: 'serial_no', label: this.$t('labborrow.serial_no'), field: 'serial_no', align: 'left' },
+        { name: 'status_label', label: this.$t('labborrow.status'), field: 'status_label', align: 'center' },
+        { name: 'due_date', label: this.$t('labborrow.due_return_date'), field: 'due_date', align: 'center' }
       ]
     }
   },
@@ -143,23 +143,16 @@ export default {
       }).catch(() => {})
     },
     statusLabel (status) {
-      const labels = {
-        in_stock: '在库',
-        pending_borrow: '审批中',
-        pending_deposit: '待提交押金',
-        pending_approve: '待审批',
-        borrowed: '借用中',
-        pending_return: '待验收归还',
-        returned: '已归还',
-        rejected: '已驳回',
-        cancelled: '已取消',
-        maintenance: '维修中'
-      }
-      return labels[status] || status || '-'
+      if (status === 'in_stock') return this.$t('labborrow.status_in_stock')
+      if (status === 'maintenance') return this.$t('labborrow.status_maintenance')
+      if (status === 'pending_borrow') return this.$t('labborrow.status_pending_borrow')
+      const key = 'labborrow.borrow_status_' + status
+      const label = this.$t(key)
+      return label === key ? (status || '-') : label
     },
     saveProfile () {
       if (this.password && this.password !== this.password2) {
-        Notify.create({ message: '两次密码不一致', color: 'negative' })
+        Notify.create({ message: this.$t('labborrow.password_mismatch'), color: 'negative' })
         return
       }
       this.saving = true
@@ -168,7 +161,7 @@ export default {
         password: this.password,
         password2: this.password2
       }).then(res => {
-        Notify.create({ message: res.detail || '个人资料已更新', color: 'positive' })
+        Notify.create({ message: res.detail || this.$t('labborrow.profile_updated'), color: 'positive' })
         this.password = ''
         this.password2 = ''
         this.load()
@@ -184,3 +177,4 @@ export default {
   }
 }
 </script>
+

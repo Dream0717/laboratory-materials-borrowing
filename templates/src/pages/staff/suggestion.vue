@@ -112,7 +112,7 @@ export default {
         this.load()
       }).catch(err => {
         Notify.create({
-          message: (err && (err.detail || err.message)) || '建议提交失败',
+          message: (err && (err.detail || err.message)) || this.$t('labborrow.suggestion_failed'),
           color: 'negative',
           icon: 'close'
         })
@@ -126,3 +126,4 @@ export default {
   }
 }
 </script>
+

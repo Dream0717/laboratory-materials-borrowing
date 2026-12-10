@@ -47,7 +47,7 @@ export default {
     next: 'Next',
     admin_name: 'Admin HikLink Account',
     password: 'Password',
-    confirm_password: 'Confirm Password',
+    confirm_password: 'Confirm password',
     staff_name: 'HikLink Account',
     staff_name_hint: 'Please use HikLink account as username',
     real_name: 'Real Name',
@@ -162,11 +162,11 @@ export default {
     deposit_pay_account: 'Pay Account / Ref',
     deposit_confirm: 'I confirm payment info is correct',
     uploaded: 'Uploaded',
-    ocr_hint: 'Screenshot uploaded. Review and confirm payment fields',
+    ocr_hint: 'Review payment info then submit',
     request_return: 'Request Return',
     request_return_tip: 'Enter serial number to confirm return',
-    extend: 'Extend 7 Days',
-    extend_ok: 'Extended 7 days',
+    extend: 'Extend',
+    extend_ok: 'Extended',
     cancel: 'Cancel',
     pending_approve: 'Pending Approve',
     pending_return: 'Pending Return',
@@ -194,12 +194,58 @@ export default {
     suggestion_content: 'Suggestion Content',
     suggestion_submitter: 'Submitter',
     suggestion_required: 'Please enter suggestion content',
+    suggestion_failed: 'Failed to submit suggestion',
     todo_pending: 'Pending',
     todo_done: 'Completed',
     todo_complete: 'Feedback',
     todo_complete_tip: 'Optional remark',
     todo_handler: 'Handler',
     todo_handled_time: 'Handled At'
+    ,resale: 'Resale Requests'
+    ,resale_admin: 'Resale Approvals'
+    ,resale_submit: 'Submit Resale Request'
+    ,resale_material: 'Select In-stock Material'
+    ,resale_borrow: 'Apply from My Borrowed Items'
+    ,resale_borrow_hint: 'Select a borrow record for borrowed-item resale'
+    ,resale_reason: 'Reason'
+    ,resale_attachment: 'Attachments (PDF, images, Excel, TXT, DOCX)'
+    ,resale_approve: 'Approve'
+    ,resale_reject: 'Reject'
+    ,resale_processed: 'Processed'
+    ,resale_submitted: 'Resale request submitted'
+    ,resale_reviewed: 'Resale approval processed'
+    ,payment_code_tip: 'Use the payment code to pay the deposit'
+    ,extend_pending: 'Extension Pending'
+    ,extend_apply: 'Extension Request'
+    ,extend_apply_message: 'Enter extension days. An administrator must approve the request.'
+    ,extend_days: 'Extension Days'
+    ,extend_invalid: 'Extension days must be between 1 and 365'
+    ,extend_submitted: 'Extension request submitted for approval'
+    ,serial_invalid: 'The serial number is not in the current borrow request'
+    ,attachment_reading: 'Reading attachment…'
+    ,attachment_unsupported: 'This format cannot be previewed online. Download it to view.'
+    ,attachment_failed: 'Unable to read the attachment. Download it to view.'
+    ,edit_deposit: 'Edit deposit'
+    ,material_id: 'Material ID'
+    ,reason: 'Reason'
+    ,fill_type_name: 'Please fill product type and name'
+    ,choose_due_date: 'Please choose due date'
+    ,fill_borrow_required: 'Please fill matter, org, purpose and responsible person'
+    ,due_return_date: 'Due date'
+    ,product_type_short: 'Type'
+    ,profile_updated: 'Profile updated'
+    ,password_mismatch: 'Passwords do not match'
+    ,material_info: 'Materials'
+    ,save_profile: 'Save profile'
+    ,new_password: 'New password (leave blank to keep)'
+    ,account_settings: 'Account'
+    ,email_hint: 'Enter HikLink external email'
+    ,email: 'Email'
+    ,payment_code_alt: 'Payment QR'
+    ,extend_processed: 'Extend request processed'
+    ,extend_reject: 'Reject Extend'
+    ,extend_agree: 'Approve Extend'
+    ,extend_approve_tab: 'Extend Approval'
   },
   contact: 'Contact',
   sendmessage: 'Send A Message',
@@ -233,6 +279,12 @@ export default {
   next: 'Next',
   no_data: 'No More Data',
   submit: 'Submit',
+  attachment: 'Attachment',
+  no_data: 'No data',
+  no_match: 'No matching data',
+  download_blocked: 'The browser blocked the download',
+  created: 'Created successfully',
+  updated: 'Updated successfully',
   cancel: 'Cancel',
   close: 'Close',
   estimate: 'Estimate Freight',

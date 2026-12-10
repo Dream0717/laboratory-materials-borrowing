@@ -32,11 +32,10 @@ const axiosInstanceAuthScan = axios.create({
 })
 
 var lang = LocalStorage.getItem('lang')
-if (LocalStorage.has('lang')) {
-  lang = lang || 'en-US'
-} else {
-  LocalStorage.set('lang', 'en-US')
-  lang = 'en-US'
+var allowedLangs = ['zh-hans', 'zh-hant', 'en-US']
+if (!LocalStorage.has('lang') || !lang || allowedLangs.indexOf(lang) === -1) {
+  LocalStorage.set('lang', 'zh-hans')
+  lang = 'zh-hans'
 }
 
 const axiosFile = axios.create({

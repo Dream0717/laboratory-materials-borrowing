@@ -88,9 +88,7 @@
                             color="purple"
                             icon="view_week"
                             @click="showBarcode(item)"
-                          >
-                            <q-tooltip>{{ $t('labborrow.show_barcode') }}</q-tooltip>
-                          </q-btn>
+                          />
                           <q-btn
                             v-if="isAuthenticated && item.status === 'in_stock' && !cart.some(c => c.id === item.id)"
                             round
@@ -99,9 +97,7 @@
                             color="orange"
                             icon="add_shopping_cart"
                             @click="addToCart(item)"
-                          >
-                            <q-tooltip>{{ $t('labborrow.add_to_cart') }}</q-tooltip>
-                          </q-btn>
+                          />
                           <q-btn
                             v-if="isAuthenticated && item.status === 'in_stock'"
                             round
@@ -110,9 +106,7 @@
                             color="primary"
                             icon="login"
                             @click="startBorrow([item])"
-                          >
-                            <q-tooltip>{{ $t('labborrow.borrow') }}</q-tooltip>
-                          </q-btn>
+                          />
                         </td>
                       </tr>
                     </tbody>
@@ -392,11 +386,11 @@ export default {
     submitBorrow () {
       if (!this.isAuthenticated) return
       if (!this.form.borrow_matter || !this.form.use_org || !this.form.usage_purpose || !this.form.responsible_person) {
-        Notify.create({ message: '请完整填写借用事宜、使用单位、用途、责任人', color: 'warning' })
+        Notify.create({ message: this.$t('labborrow.fill_borrow_required'), color: 'warning' })
         return
       }
       if (!this.form.due_date) {
-        Notify.create({ message: '请选择归还日期', color: 'warning' })
+        Notify.create({ message: this.$t('labborrow.choose_due_date'), color: 'warning' })
         return
       }
       const ids = this.borrowTargets.map(t => t.id)
@@ -446,3 +440,4 @@ export default {
   }
 }
 </script>
+

@@ -5,12 +5,12 @@ import { LocalStorage } from 'quasar'
 export default async () => {
   const stored = LocalStorage.getItem('lang')
   const langIso = (stored === 'zh-hans' || stored === 'zh-hant' || stored === 'en-US')
-    ? (stored === 'zh-hant' ? 'zh-hans' : stored)
+    ? stored
     : 'zh-hans'
 
   try {
     await import(
-      /* webpackInclude: /(zh-hans|en-US)\.js$/ */
+      /* webpackInclude: /(zh-hans|zh-hant|en-US)\.js$/ */
       `quasar/lang/${langIso}`
       )
       .then(lang => {

@@ -17,7 +17,7 @@
           <q-btn-group push>
             <q-btn :label="$t('labborrow.pending_approve')" :outline="filterStatus !== 'pending_approve'" color="primary" @click="setFilter('pending_approve')" />
             <q-btn :label="$t('labborrow.pending_return')" :outline="filterStatus !== 'pending_return'" color="secondary" @click="setFilter('pending_return')" />
-            <q-btn label="延期审批" :outline="filterStatus !== 'extend_pending'" color="deep-orange" @click="setFilter('extend_pending')" />
+            <q-btn :label="$t('labborrow.extend_approve_tab')" :outline="filterStatus !== 'extend_pending'" color="deep-orange" @click="setFilter('extend_pending')" />
             <q-btn :label="$t('refresh')" icon="refresh" @click="getList" />
           </q-btn-group>
         </template>
@@ -50,8 +50,8 @@
                 <q-btn dense color="primary" class="q-ma-xs" :label="$t('labborrow.confirm_return')" @click="confirmReturn(props.row)" />
               </template>
               <template v-else-if="props.row.status === 'borrowed' && props.row.extend_request_status === 'pending'">
-                <q-btn dense color="positive" class="q-ma-xs" label="同意延期" @click="extendAction(props.row, 'approve')" />
-                <q-btn dense color="negative" class="q-ma-xs" label="驳回延期" @click="extendAction(props.row, 'reject')" />
+                <q-btn dense color="positive" class="q-ma-xs" :label="$t('labborrow.extend_agree')" @click="extendAction(props.row, 'approve')" />
+                <q-btn dense color="negative" class="q-ma-xs" :label="$t('labborrow.extend_reject')" @click="extendAction(props.row, 'reject')" />
               </template>
             </q-td>
           </q-tr>
@@ -255,7 +255,7 @@ export default {
         cancel: true
       }).onOk(remark => {
         Promise.all(targets.map(item => postauth('labborrow/borrow/' + item.id + '/extend/action/', { action, remark }))).then(() => {
-          Notify.create({ message: '延期审批已处理', color: 'positive' })
+          Notify.create({ message: this.$t('labborrow.extend_processed'), color: 'positive' })
           this.getList()
         })
       })
@@ -266,3 +266,4 @@ export default {
   }
 }
 </script>
+
