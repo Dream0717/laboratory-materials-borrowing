@@ -3,8 +3,12 @@ name: CI Pipeline
 on:
   push:
     branches: [ main, master, develop ]
+    paths-ignore:
+      - 'cloud-logs/**'
   pull_request:
     branches: [ main, master, develop ]
+    paths-ignore:
+      - 'cloud-logs/**'
 
 env:
   PYTHON_VERSION: '3.9'
@@ -93,7 +97,7 @@ jobs:
         DATABASE_URL: postgres://postgres:postgres@localhost:5432/greaterwms_test
 
     - name: Upload coverage to artifacts
-      uses: actions/upload-artifact@v3
+      uses: actions/upload-artifact@v4
       if: always()
       with:
         name: python-coverage
@@ -140,7 +144,7 @@ jobs:
         npm test
 
     - name: Upload frontend artifacts
-      uses: actions/upload-artifact@v3
+      uses: actions/upload-artifact@v4
       if: always()
       with:
         name: frontend-dist
@@ -251,7 +255,7 @@ jobs:
         bandit -r . -x ./venv,./env,./migrations,./static
 
     - name: Upload security reports
-      uses: actions/upload-artifact@v3
+      uses: actions/upload-artifact@v4
       if: always()
       with:
         name: security-reports
@@ -270,9 +274,9 @@ jobs:
 
     - name: Deployment readiness check
       run: |
-        echo "âœ… All quality gates passed"
-        echo "âœ… Security scans completed"
-        echo "âœ… Docker build successful"
+        echo "âœ?All quality gates passed"
+        echo "âœ?Security scans completed"
+        echo "âœ?Docker build successful"
         echo "ðŸš€ Ready for deployment"
 
     - name: Notify deployment readiness

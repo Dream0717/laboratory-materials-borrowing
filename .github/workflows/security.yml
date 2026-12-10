@@ -3,8 +3,12 @@ name: Security Scan
 on:
   push:
     branches: [ main, master, develop ]
+    paths-ignore:
+      - 'cloud-logs/**'
   pull_request:
     branches: [ main, master, develop ]
+    paths-ignore:
+      - 'cloud-logs/**'
   schedule:
     # Run security scans daily at 2 AM UTC
     - cron: '0 2 * * *'
@@ -57,7 +61,7 @@ jobs:
         npm audit --audit-level=moderate
 
     - name: Upload security scan reports
-      uses: actions/upload-artifact@v3
+      uses: actions/upload-artifact@v4
       if: always()
       with:
         name: security-scan-reports
@@ -115,7 +119,7 @@ jobs:
           .
 
     - name: Upload code security reports
-      uses: actions/upload-artifact@v3
+      uses: actions/upload-artifact@v4
       if: always()
       with:
         name: code-security-reports
@@ -149,7 +153,7 @@ jobs:
           --exclude-paths=.github/trufflehog-exclude.txt
 
     - name: Upload secrets scan report
-      uses: actions/upload-artifact@v3
+      uses: actions/upload-artifact@v4
       if: always()
       with:
         name: secrets-scan-report
@@ -187,7 +191,7 @@ jobs:
 
     - name: Upload Trivy scan results
       if: success()
-      uses: actions/upload-artifact@v3
+      uses: actions/upload-artifact@v4
       with:
         name: docker-security-scan
         path: trivy-results.sarif
@@ -200,7 +204,7 @@ jobs:
 
     steps:
     - name: Download all security reports
-      uses: actions/download-artifact@v3
+      uses: actions/download-artifact@v4
       with:
         path: security-reports
 
@@ -209,10 +213,10 @@ jobs:
         echo "# Security Scan Summary" >> $GITHUB_STEP_SUMMARY
         echo "" >> $GITHUB_STEP_SUMMARY
         echo "## Scans Completed:" >> $GITHUB_STEP_SUMMARY
-        echo "- âœ… Python dependency vulnerability scan" >> $GITHUB_STEP_SUMMARY
-        echo "- âœ… Frontend dependency vulnerability scan" >> $GITHUB_STEP_SUMMARY
-        echo "- âœ… Code security analysis (Bandit, Semgrep)" >> $GITHUB_STEP_SUMMARY
-        echo "- âœ… Secrets detection scan" >> $GITHUB_STEP_SUMMARY
+        echo "- âœ?Python dependency vulnerability scan" >> $GITHUB_STEP_SUMMARY
+        echo "- âœ?Frontend dependency vulnerability scan" >> $GITHUB_STEP_SUMMARY
+        echo "- âœ?Code security analysis (Bandit, Semgrep)" >> $GITHUB_STEP_SUMMARY
+        echo "- âœ?Secrets detection scan" >> $GITHUB_STEP_SUMMARY
         echo "" >> $GITHUB_STEP_SUMMARY
         echo "## Report Artifacts:" >> $GITHUB_STEP_SUMMARY
         echo "Security scan reports have been uploaded as artifacts for review." >> $GITHUB_STEP_SUMMARY
