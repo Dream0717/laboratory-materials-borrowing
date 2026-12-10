@@ -1,0 +1,1 @@
+(window["webpackJsonp"]=window["webpackJsonp"]||[]).push([[2],{e12b:function(n,t,e){"use strict";e.r(t);var o=function(){var n=this,t=n._self._c;return t("stock-list")},s=[],c=e("a8a4"),u={name:"ProductInfo",components:{StockList:c["default"]}},a=u,l=e("42e1"),i=Object(l["a"])(a,o,s,!1,null,null,null);t["default"]=i.exports}}]);

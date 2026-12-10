@@ -1,0 +1,442 @@
+<template>
+  <div>
+    <transition appear enter-active-class="animated fadeIn">
+      <q-table
+        v-if="loading || displayRows.length"
+        class="my-sticky-header-column-table shadow-24 align-fix-table"
+        :data="displayRows"
+        row-key="row_key"
+        :loading="loading"
+        :columns="columns"
+        :pagination.sync="pagination"
+        hide-bottom
+        flat
+        bordered
+        :table-style="{ height: height }"
+      >
+        <template v-slot:top>
+          <q-btn :label="$t('refresh')" icon="refresh" @click="getList" />
+          <q-space />
+          <q-btn-toggle
+            v-if="isManager"
+            v-model="mineOnly"
+            toggle-color="primary"
+            :options="[
+              { label: $t('labborrow.mine'), value: true },
+              { label: $t('labborrow.all'), value: false }
+            ]"
+            @input="getList"
+          />
+        </template>
+        <template v-slot:body="props">
+          <q-tr :props="props">
+            <q-td key="product_name" :props="props">
+              <div>{{ props.row.product_label }}</div>
+              <div class="text-caption text-grey">{{ props.row.borrow_matter || '-' }}</div>
+              <div v-if="props.row.is_group" class="text-caption text-primary">
+                {{ $t('labborrow.batch_items', { count: props.row.items.length }) }}
+              </div>
+            </q-td>
+            <q-td key="serial_no" :props="props">
+              <div v-for="(s, idx) in props.row.serial_list" :key="idx">{{ s }}</div>
+            </q-td>
+            <q-td key="borrower_name" :props="props">
+              {{ props.row.borrower_name }}
+              <q-badge v-if="props.row.borrower_changed" color="orange" class="q-ml-xs">{{ $t('labborrow.borrower_changed_badge') }}</q-badge>
+            </q-td>
+            <q-td key="use_org" :props="props">{{ props.row.use_org || '-' }}</q-td>
+            <q-td key="use_period" :props="props" class="text-center">
+              {{ props.row.start_date || '-' }} ~ {{ props.row.due_date }}
+            </q-td>
+            <q-td key="status" :props="props" class="text-center">{{ statusLabel(props.row.status) }}</q-td>
+            <q-td key="deposit_amount" :props="props" class="text-right">{{ props.row.deposit_amount }}</q-td>
+            <q-td key="action" :props="props" class="text-center" style="min-width: 220px">
+              <q-btn dense flat color="primary" class="q-ma-xs" :label="$t('labborrow.view_detail')" @click="openDetail(props.row)" />
+              <q-btn
+                v-if="['pending_deposit','rejected'].includes(props.row.status)"
+                dense
+                color="primary"
+                class="q-ma-xs"
+                :label="$t('labborrow.submit_deposit')"
+                @click="openDeposit(props.row)"
+              />
+              <q-btn
+                v-if="props.row.status === 'borrowed' && !props.row.is_group"
+                dense
+                color="secondary"
+                class="q-ma-xs"
+                :label="$t('labborrow.request_return')"
+                @click="requestReturn(props.row.primary)"
+              />
+              <q-btn
+                v-if="props.row.status === 'borrowed' && props.row.is_group"
+                dense
+                color="secondary"
+                class="q-ma-xs"
+                :label="$t('labborrow.request_return')"
+                @click="requestReturnGroup(props.row)"
+              />
+              <q-btn
+                v-if="props.row.status === 'borrowed'"
+                dense
+                outline
+                color="primary"
+                class="q-ma-xs"
+                :label="props.row.extend_request_status === 'pending' ? '延期审批中' : $t('labborrow.extend')"
+                :disable="props.row.extend_request_status === 'pending'"
+                @click="extendDueGroup(props.row)"
+              />
+              <q-btn
+                v-if="['pending_deposit','pending_approve','rejected'].includes(props.row.status)"
+                dense
+                flat
+                color="negative"
+                class="q-ma-xs"
+                :label="$t('labborrow.cancel')"
+                @click="cancelGroup(props.row)"
+              />
+            </q-td>
+          </q-tr>
+        </template>
+      </q-table>
+    </transition>
+    <div v-if="!loading && loadError" class="text-negative q-pa-md">{{ loadError }}</div>
+    <div v-else-if="!loading && !displayRows.length" class="text-grey q-pa-md">暂无借用申请</div>
+
+    <q-dialog v-model="detailDlg">
+      <q-card style="min-width: 420px; max-width: 600px">
+        <q-card-section>
+          <div class="text-h6">{{ $t('labborrow.view_detail') }}</div>
+        </q-card-section>
+        <q-card-section class="q-gutter-xs">
+          <div><b>{{ $t('labborrow.borrow_matter') }}：</b>{{ current.borrow_matter || '-' }}</div>
+          <div><b>{{ $t('labborrow.use_org') }}：</b>{{ current.use_org || '-' }}</div>
+          <div><b>{{ $t('labborrow.use_period') }}：</b>{{ current.start_date || '-' }} ~ {{ current.due_date }}</div>
+          <div><b>{{ $t('labborrow.usage_purpose') }}：</b>{{ current.usage_purpose || '-' }}</div>
+          <div><b>{{ $t('labborrow.equipment_demand') }}：</b>{{ current.equipment_demand || '-' }}</div>
+          <div><b>{{ $t('labborrow.responsible_person') }}：</b>{{ current.responsible_person || '-' }}</div>
+          <div>
+            <b>{{ $t('labborrow.borrower') }}：</b>{{ current.borrower_name }}
+            <q-badge v-if="current.borrower_changed" color="orange" class="q-ml-xs">{{ $t('labborrow.borrower_changed_badge') }}</q-badge>
+          </div>
+          <div v-if="current.apply_group_id"><b>{{ $t('labborrow.apply_group') }}：</b>{{ current.apply_group_id }}</div>
+          <div class="q-mt-sm"><b>{{ $t('labborrow.equipment_demand') }} / {{ $t('labborrow.serial_no') }}：</b></div>
+          <q-markup-table flat dense bordered>
+            <thead>
+              <tr>
+                <th class="text-left">{{ $t('labborrow.product_name') }}</th>
+                <th class="text-left">{{ $t('labborrow.serial_no') }}</th>
+                <th class="text-right">{{ $t('labborrow.deposit_amount') }}</th>
+                <th class="text-center">{{ $t('labborrow.status') }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="it in current.items || (current.primary ? [current.primary] : [])" :key="it && it.id">
+                <td>{{ it.product_name }}</td>
+                <td>{{ it.serial_no }}</td>
+                <td class="text-right">{{ it.deposit_amount }}</td>
+                <td class="text-center">{{ statusLabel(it.status) }}</td>
+              </tr>
+            </tbody>
+          </q-markup-table>
+        </q-card-section>
+        <q-card-actions align="right">
+          <q-btn flat :label="$t('close')" v-close-popup />
+        </q-card-actions>
+      </q-card>
+    </q-dialog>
+
+    <q-dialog v-model="depositDlg" persistent>
+      <q-card style="min-width: 420px; max-width: 560px">
+        <q-card-section>
+          <div class="text-h6">{{ $t('labborrow.submit_deposit') }}</div>
+          <div class="text-center q-my-sm">
+            <div class="text-caption">请使用以下收款码缴纳押金</div>
+            <img :src="paymentCodeUrl" alt="收款码" style="max-width: 220px; max-height: 220px" />
+          </div>
+          <div class="text-caption">
+            <span v-if="current.is_group">
+              {{ $t('labborrow.batch_deposit_tip', { count: (current.items || []).length }) }}
+            </span>
+            <span v-else>{{ current.product_label }} / {{ (current.serial_list || [])[0] }}</span>
+          </div>
+        </q-card-section>
+        <q-card-section class="form-stack">
+          <q-file dense outlined stack-label hide-bottom-space v-model="depositFile" accept="image/*" :label="$t('labborrow.deposit_screenshot')" @input="uploadFile" />
+          <div v-if="screenshotUrl" class="text-caption text-positive">{{ $t('labborrow.uploaded') }}: {{ screenshotPath }}</div>
+          <q-input dense outlined stack-label hide-bottom-space :value="current.deposit_amount" type="number" :label="$t('labborrow.deposit_amount')" readonly />
+          <q-input dense outlined stack-label hide-bottom-space v-model="depositForm.deposit_payer" :label="$t('labborrow.deposit_payer')" />
+          <q-input dense outlined stack-label hide-bottom-space v-model="depositForm.deposit_pay_time" :label="$t('labborrow.deposit_pay_time')" />
+          <q-input dense outlined stack-label hide-bottom-space v-model="depositForm.deposit_pay_account" :label="$t('labborrow.deposit_pay_account')" />
+          <q-banner dense class="bg-grey-2">{{ ocrHint }}</q-banner>
+          <q-checkbox v-model="depositForm.deposit_confirmed" :label="$t('labborrow.deposit_confirm')" />
+        </q-card-section>
+        <q-card-actions align="right">
+          <q-btn flat :label="$t('cancel')" v-close-popup />
+          <q-btn color="primary" :label="$t('submit')" :disable="!depositForm.deposit_confirmed" @click="submitDeposit" />
+        </q-card-actions>
+      </q-card>
+    </q-dialog>
+  </div>
+</template>
+
+<script>
+import { getauth, postauth, baseurl } from 'boot/axios_request'
+import { LocalStorage, Notify } from 'quasar'
+
+export default {
+  name: 'LabMyBorrow',
+  data () {
+    return {
+      table_list: [],
+      loading: false,
+      loadError: '',
+      mineOnly: false,
+      height: this.$q.screen.height - 280 + 'px',
+      pagination: { page: 1, rowsPerPage: 30 },
+      depositDlg: false,
+      detailDlg: false,
+      current: {},
+      depositFile: null,
+      screenshotPath: '',
+      screenshotUrl: '',
+      paymentCodeUrl: baseurl + '/labborrow/payment-code/',
+      ocrHint: '',
+      depositForm: {
+        deposit_payer: '',
+        deposit_pay_time: '',
+        deposit_pay_account: '',
+        deposit_confirmed: false
+      },
+      columns: [
+        { name: 'product_name', label: this.$t('labborrow.product_name'), field: 'product_label', align: 'left' },
+        { name: 'serial_no', label: this.$t('labborrow.serial_no'), field: 'serial_no', align: 'left' },
+        { name: 'borrower_name', label: this.$t('labborrow.borrower'), field: 'borrower_name', align: 'left' },
+        { name: 'use_org', label: this.$t('labborrow.use_org'), field: 'use_org', align: 'left' },
+        { name: 'use_period', label: this.$t('labborrow.use_period'), field: 'due_date', align: 'center' },
+        { name: 'status', label: this.$t('labborrow.status'), field: 'status', align: 'center' },
+        { name: 'deposit_amount', label: this.$t('labborrow.deposit_amount'), field: 'deposit_amount', align: 'right' },
+        { name: 'action', label: this.$t('action'), field: 'action', align: 'center' }
+      ]
+    }
+  },
+  computed: {
+    isManager () {
+      const t = LocalStorage.getItem('staff_type') || ''
+      return LocalStorage.getItem('auth') === '1' && Boolean(LocalStorage.getItem('openid')) &&
+        (t === 'Master' || t === 'Admin' || t === '总管' || t === '管理员')
+    },
+    displayRows () {
+      const groups = {}
+      const singles = []
+      const rows = Array.isArray(this.table_list) ? this.table_list : []
+      rows.forEach(row => {
+        if (!row || typeof row !== 'object' || row.id == null) return
+        const gid = (row.apply_group_id || '').trim()
+        if (gid) {
+          if (!groups[gid]) groups[gid] = []
+          groups[gid].push(row)
+        } else {
+          singles.push(this.wrapRow([row]))
+        }
+      })
+      const merged = Object.keys(groups).map(gid => this.wrapRow(groups[gid], gid))
+      return merged.concat(singles).sort((a, b) => (b.primary.id || 0) - (a.primary.id || 0))
+    }
+  },
+  methods: {
+    wrapRow (items, groupId) {
+      const list = (items || []).slice().sort((a, b) => (a.id || 0) - (b.id || 0))
+      const primary = list[0] || {}
+      const names = []
+      list.forEach(i => {
+        if (i.product_name && names.indexOf(i.product_name) === -1) names.push(i.product_name)
+      })
+      const statuses = list.map(i => i.status)
+      let status = primary.status
+      if (statuses.every(s => s === statuses[0])) status = statuses[0]
+      else if (statuses.includes('pending_deposit')) status = 'pending_deposit'
+      else if (statuses.includes('pending_approve')) status = 'pending_approve'
+      else if (statuses.includes('borrowed')) status = 'borrowed'
+      const depositSum = list.reduce((s, i) => s + Number(i.deposit_amount || 0), 0)
+      return {
+        row_key: groupId || ('b-' + primary.id),
+        is_group: list.length > 1,
+        apply_group_id: groupId || primary.apply_group_id || '',
+        items: list,
+        primary,
+        product_label: names.join('、') || primary.product_name || '-',
+        serial_list: list.map(i => i.serial_no || '-'),
+        borrower_name: primary.borrower_name,
+        borrower_changed: list.some(i => i.borrower_changed),
+        use_org: primary.use_org,
+        borrow_matter: primary.borrow_matter,
+        usage_purpose: primary.usage_purpose,
+        equipment_demand: primary.equipment_demand,
+        responsible_person: primary.responsible_person,
+        start_date: primary.start_date,
+        due_date: primary.due_date,
+        status,
+        extend_request_status: primary.extend_request_status || '',
+        deposit_amount: Math.round(depositSum * 100) / 100
+      }
+    },
+    statusLabel (s) {
+      return this.$t('labborrow.borrow_status_' + s) || s
+    },
+    getList () {
+      this.loading = true
+      this.loadError = ''
+      const params = ['max_page=500']
+      // 管理员默认看全部；普通用户强制我的
+      if (!this.isManager || this.mineOnly) params.push('mine=1')
+      getauth('labborrow/borrow/?' + params.join('&')).then(res => {
+        if (Array.isArray(res)) this.table_list = res
+        else if (res && Array.isArray(res.results)) this.table_list = res.results
+        else this.table_list = []
+        this.loading = false
+      }).catch(error => {
+        this.table_list = []
+        this.loadError = (error && (error.detail || error.msg || (error.response && error.response.data && error.response.data.detail))) || '借用记录加载失败，请刷新重试'
+        this.loading = false
+      })
+    },
+    openDetail (row) {
+      this.current = row
+      this.detailDlg = true
+    },
+    openDeposit (row) {
+      this.current = row
+      this.depositFile = null
+      const primary = row.primary || row
+      this.screenshotPath = primary.deposit_screenshot || ''
+      this.screenshotUrl = this.screenshotPath ? (baseurl + '/media/' + this.screenshotPath) : ''
+      this.ocrHint = this.$t('labborrow.ocr_hint')
+      this.depositForm = {
+        deposit_payer: primary.deposit_payer || primary.borrower_name,
+        deposit_pay_time: primary.deposit_pay_time || '',
+        deposit_pay_account: primary.deposit_pay_account || '',
+        deposit_confirmed: false
+      }
+      this.depositDlg = true
+    },
+    uploadFile (file) {
+      if (!file) return
+      const fd = new FormData()
+      fd.append('file', file)
+      this.$axios.post(baseurl + '/labborrow/deposit/upload/', fd, {
+        headers: {
+          token: LocalStorage.getItem('openid'),
+          operator: LocalStorage.getItem('login_id'),
+          'Content-Type': 'multipart/form-data'
+        }
+      }).then(res => {
+        const data = res.data
+        this.screenshotPath = data.path
+        this.screenshotUrl = baseurl + data.url
+        this.ocrHint = (data.ocr && data.ocr.hint) || this.$t('labborrow.ocr_hint')
+        if (data.ocr) {
+          if (data.ocr.deposit_pay_time) this.depositForm.deposit_pay_time = data.ocr.deposit_pay_time
+          if (data.ocr.deposit_payer) this.depositForm.deposit_payer = data.ocr.deposit_payer
+          if (data.ocr.deposit_pay_account) this.depositForm.deposit_pay_account = data.ocr.deposit_pay_account
+        }
+        Notify.create({ message: this.$t('labborrow.uploaded'), color: 'positive' })
+      })
+    },
+    handlePaste (event) {
+      if (!this.depositDlg) return
+      const items = event.clipboardData && event.clipboardData.items
+      if (!items) return
+      for (let i = 0; i < items.length; i++) {
+        if (items[i].type.indexOf('image/') === 0) {
+          this.depositFile = items[i].getAsFile()
+          this.uploadFile(this.depositFile)
+          event.preventDefault()
+          break
+        }
+      }
+    },
+    submitDeposit () {
+      const primary = this.current.primary || this.current
+      postauth('labborrow/borrow/' + primary.id + '/submit_deposit/', {
+        ...this.depositForm,
+        deposit_screenshot: this.screenshotPath,
+        deposit_confirmed: true
+      }).then(res => {
+        Notify.create({ message: (res && res.detail) || this.$t('success'), color: 'positive', icon: 'check' })
+        this.depositDlg = false
+        this.getList()
+      })
+    },
+    requestReturn (row) {
+      this.$q.dialog({
+        title: this.$t('labborrow.request_return'),
+        message: `${row.product_name || ''} / ${row.serial_no || ''}\n${this.$t('labborrow.request_return_tip')}`,
+        prompt: { model: '', type: 'text', label: this.$t('labborrow.serial_no') },
+        cancel: true
+      }).onOk(serial => {
+        postauth('labborrow/borrow/' + row.id + '/request_return/', { serial_no: serial }).then(() => {
+          Notify.create({ message: this.$t('success'), color: 'positive' })
+          this.getList()
+        })
+      })
+    },
+    requestReturnGroup (group) {
+      const pending = (group.items || []).filter(i => i.status === 'borrowed')
+      if (!pending.length) return
+      this.$q.dialog({
+        title: this.$t('labborrow.request_return'),
+        message: this.$t('labborrow.batch_return_tip', { count: pending.length }),
+        prompt: { model: '', type: 'text', label: this.$t('labborrow.serial_no') },
+        cancel: true
+      }).onOk(serial => {
+        const scannedCode = String(serial).trim()
+        const target = pending.find(item => item.serial_no === scannedCode || item.barcode === scannedCode)
+        if (!target) {
+          Notify.create({ message: '序列号不属于当前借用中的物料', color: 'negative' })
+          return
+        }
+        postauth('labborrow/borrow/' + target.id + '/request_return/', { serial_no: serial }).then(() => {
+          Notify.create({ message: this.$t('success'), color: 'positive' })
+          this.getList()
+        })
+      })
+    },
+    extendDueGroup (group) {
+      const targets = (group.items || []).filter(i => i.status === 'borrowed')
+      if (!targets.length) return
+      this.$q.dialog({
+        title: '延期申请',
+        message: '请输入希望延期的天数，提交后由管理员审批。',
+        prompt: { model: '7', type: 'number', label: '延期天数' },
+        cancel: true
+      }).onOk(days => {
+        const value = Number(days)
+        if (!value || value < 1 || value > 365) {
+          Notify.create({ message: '延期天数应为1至365天', color: 'negative' })
+          return
+        }
+        Promise.all(targets.map(i => postauth('labborrow/borrow/' + i.id + '/extend/', { days: value }))).then(() => {
+          Notify.create({ message: '延期申请已提交，等待管理员审批', color: 'positive' })
+          this.getList()
+        })
+      })
+    },
+    cancelGroup (group) {
+      const primary = group.primary || (group.items && group.items[0])
+      if (!primary) return
+      postauth('labborrow/borrow/' + primary.id + '/cancel/', {}).then(res => {
+        Notify.create({ message: (res && res.detail) || this.$t('success'), color: 'positive' })
+        this.getList()
+      })
+    }
+  },
+  mounted () {
+    window.addEventListener('paste', this.handlePaste)
+    this.getList()
+  },
+  beforeDestroy () {
+    window.removeEventListener('paste', this.handlePaste)
+  }
+}
+</script>

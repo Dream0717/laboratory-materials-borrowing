@@ -1,36 +1,19 @@
-# Dependencies
 node_modules/
-.venv/
-venv/
 __pycache__/
-*.pyc
-
-# Build / env
-dist/
-build/
-.env
-.env.*
-!.env.example
-
-# Data & uploads (local runtime)
-data/
-uploads/
-*.db
-*.sqlite
-*.sqlite3
-
-# Local logs stay local; cloud archive lives in /log
-apps/**/__pycache__/
-apps/**/.pytest_cache/
-apps/web/dist/
-
-# IDE / OS
+.venv/
+Authorization/
+authorization.txt
+authorization.json
+db.sqlite3
 .idea/
-.vscode/
-*.swp
-.DS_Store
-Thumbs.db
-
-# Logs
-*.log
-npm-debug.log*
+delete.py
+*.xlsx
+logs/
+media/todo_attachments/
+media/*/resale/
+bfg.jar
+error.log
+server.log
+daphne.out.log
+daphne.err.log
+/.history/

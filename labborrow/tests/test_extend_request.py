@@ -1,0 +1,50 @@
+from datetime import date, timedelta
+from types import SimpleNamespace
+
+from django.test import TestCase
+from rest_framework.test import APIRequestFactory, force_authenticate
+
+from labborrow.models import BorrowModel
+from labborrow.views import BorrowViewSet
+from staff.models import ListModel
+from userprofile.models import Users
+
+
+class ExtendRequestTests(TestCase):
+    def setUp(self):
+        self.openid = 'extend-test-tenant'
+        self.staff = ListModel.objects.create(openid=self.openid, staff_name='borrower', staff_type='Sales')
+        self.user = Users.objects.create(name='borrower', openid=self.openid, appid='extend-test-app', t_code='extend-test-session', ip='127.0.0.1', developer=False)
+        self.borrow = BorrowModel.objects.create(material_id=1, barcode='B', product_name='相机', serial_no='S', borrower_name='borrower', borrower_staff_id=self.staff.id, due_date=date.today() + timedelta(days=3), status='borrowed', creater='borrower', openid=self.openid)
+
+    def auth(self, method, data=None):
+        request = APIRequestFactory().post('/labborrow/borrow/1/extend/', data or {})
+        request.META['HTTP_OPERATOR'] = str(self.staff.id)
+        force_authenticate(request, user=self.user, token=SimpleNamespace(openid=self.openid, name='borrower', appid='extend-test-app'))
+        return request
+
+    def test_extend_creates_pending_request_without_changing_due_date(self):
+        response = BorrowViewSet.as_view({'post': 'extend_due'})(self.auth('post', {'days': 14}), pk=self.borrow.id)
+        self.assertEqual(response.status_code, 200)
+        self.borrow.refresh_from_db()
+        self.assertEqual(self.borrow.extend_request_status, 'pending')
+        self.assertEqual(self.borrow.extend_requested_days, 14)
+        self.assertEqual(self.borrow.due_date, date.today() + timedelta(days=3))
+
+    def test_reminder_command_sends_at_most_one_email_per_borrow_per_day(self):
+        from django.core import mail
+        from django.core.management import call_command
+        from django.test import override_settings
+
+        self.staff.email = 'borrower@example.com'
+        self.staff.save(update_fields=['email'])
+        self.borrow.due_date = date.today() + timedelta(days=2)
+        self.borrow.status = 'borrowed'
+        self.borrow.save(update_fields=['due_date', 'status'])
+
+        with override_settings(EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend'):
+            call_command('send_due_reminders', stdout=None)
+            call_command('send_due_reminders', stdout=None)
+
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(mail.outbox[0].to, ['borrower@example.com'])
