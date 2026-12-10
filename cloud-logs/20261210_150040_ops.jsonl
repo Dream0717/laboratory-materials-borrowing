@@ -1,0 +1,1 @@
+{"id": 77, "openid": "3d2387d22e21cc92f212efb625a1f565", "actor_staff_id": 169, "actor_name": "minfeng5", "actor_role": "Sales", "module": "auth", "action": "登录系统", "method": "POST", "path": "/login/", "detail": "账号：minfeng5", "ip": "127.0.0.1", "status_code": 200, "create_time": "2026-12-10 22:52:28"}
