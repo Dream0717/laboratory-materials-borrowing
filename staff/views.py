@@ -89,11 +89,19 @@ class APIViewSet(viewsets.ModelViewSet):
         data['openid'] = self.request.auth.openid
         staff_name = str(data.get('staff_name') or '').strip()
         real_name = str(data.get('real_name') or '').strip()
+        email = str(data.get('email') or '').strip()
         staff_type = normalize_role(data.get('staff_type') or '')
         if not staff_name:
             raise APIException({"detail": "请输入 HikLink 账号"})
         if not real_name:
             raise APIException({"detail": "请输入姓名"})
+        if not email:
+            raise APIException({"detail": "请输入邮箱"})
+        from django.core.validators import validate_email
+        try:
+            validate_email(email)
+        except Exception:
+            raise APIException({"detail": "请输入有效邮箱"})
         if not staff_type:
             raise APIException({"detail": "请选择员工类型"})
         actor = actor_staff(request)
@@ -104,6 +112,7 @@ class APIViewSet(viewsets.ModelViewSet):
             raise APIException({"detail": "不能创建总管账号"})
         data['staff_name'] = staff_name
         data['real_name'] = real_name
+        data['email'] = email
         data['staff_type'] = staff_type
         data.pop('check_code', None)
         if ListModel.objects.filter(openid=data['openid'], staff_name=staff_name, is_delete=False).exists():

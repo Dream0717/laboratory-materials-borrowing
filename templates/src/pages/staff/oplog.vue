@@ -128,12 +128,12 @@ export default {
   computed: {
     isMaster () {
       const t = LocalStorage.getItem('staff_type') || ''
-      return t === 'Master' || t === '总管'
+      return t === 'Master' || t === '总管' || t === 'system'
     }
   },
   methods: {
     roleLabel (r) {
-      const map = { Master: '总管', Admin: '管理员', Sales: '销售', Technical: '技术' }
+      const map = { Master: 'system', system: 'system', 总管: 'system', Admin: '管理员', Sales: '销售', Technical: '技术' }
       return map[r] || r || ''
     },
     getList () {
@@ -176,8 +176,10 @@ export default {
         })
         this.uploading = false
         this.getList()
-      }).catch(() => {
+      }).catch(err => {
         this.uploading = false
+        const msg = (err && (err.detail || err.msg)) || '云日志上传失败'
+        Notify.create({ message: String(msg), color: 'negative', timeout: 5000 })
       })
     }
   },

@@ -1,5 +1,5 @@
 from django.db import models
-from .apply_models import RegisterApplyModel  # noqa: F401
+from .apply_models import RegisterApplyModel, RenameApplyModel  # noqa: F401
 
 
 class ListModel(models.Model):

@@ -83,8 +83,9 @@ export default {
           LocalStorage.set('login_id', me.id)
           LocalStorage.set('staff_type', me.staff_type || '')
           LocalStorage.set('staff_type_label', me.staff_type_label || '')
+          if (me.real_name) LocalStorage.set('real_name', me.real_name)
         }
-        if (me && me.can_approve_admin) this.roleTip = '总管：可审批管理员与用户申请'
+        if (me && me.can_approve_admin) this.roleTip = 'system：可审批管理员与用户申请'
         else if (me && me.can_approve_user) this.roleTip = '管理员：仅可审批用户（销售/技术）申请'
         else this.roleTip = '当前账号无审批权限'
         return me
@@ -96,17 +97,14 @@ export default {
     getList () {
       this.loading = true
       this.syncRole().finally(() => {
-        getauth('staff/apply/list/?status=' + this.status).then(res => {
-          this.table_list = res.results || []
+        getauth('staff/apply/list/?status=' + this.status).then(reg => {
+          this.table_list = (reg.results || []).map(r => ({ ...r, _kind: 'register' }))
           this.loading = false
-          if (!this.table_list.length && this.status === 'pending') {
-            Notify.create({ message: '暂无待审批申请', color: 'info', timeout: 1500 })
-          }
         }).catch(err => {
           this.loading = false
           this.table_list = []
           Notify.create({
-            message: (err && err.detail) || '加载审批列表失败，请确认已用总管/管理员账号登录',
+            message: (err && err.detail) || '加载审批列表失败，请确认已用 system/管理员账号登录',
             color: 'negative'
           })
         })
@@ -131,4 +129,3 @@ export default {
   }
 }
 </script>
-

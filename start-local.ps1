@@ -3,6 +3,11 @@ $ErrorActionPreference = 'Stop'
 $Root = Split-Path -Parent $MyInvocation.MyCommand.Path
 Set-Location -LiteralPath $Root
 
+# Local development settings. Production secrets and host allowlists belong in deployment config.
+if (-not $env:DJANGO_DEBUG) { $env:DJANGO_DEBUG = '1' }
+if (-not $env:DJANGO_SECRET_KEY) { $env:DJANGO_SECRET_KEY = 'local-debug-only-not-for-production' }
+if (-not $env:DJANGO_ALLOWED_HOSTS) { $env:DJANGO_ALLOWED_HOSTS = 'localhost,127.0.0.1' }
+
 $VenvPython = Join-Path $Root '.venv\Scripts\python.exe'
 $Daphne = Join-Path $Root '.venv\Scripts\daphne.exe'
 

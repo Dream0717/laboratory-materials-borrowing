@@ -41,7 +41,7 @@ export default {
     your_openid: '你的OPENID',
     contact_list: '最近聯繫人',
     chat_more: '更多歷史消息',
-    chat_no_more: '沒有更多消息',
+    chat_no_more: '沒有更多訊息',
     chat_send: '發送',
     previous: '上一頁',
     next: '下一頁',
@@ -83,6 +83,7 @@ export default {
     baseinfo: '基本設置',
     warehouse: '倉庫設置',
     staff: '用戶管理',
+    email_system: '郵箱系統',
     driver: '司機管理',
     customerdn: '客戶訂單',
     supplierasn: '供應商訂單',
@@ -167,7 +168,7 @@ export default {
     request_return_tip: '請輸入序列號確認後提交歸還申請',
     extend: '延期',
     extend_ok: '延期成功',
-    cancel: '取消申請',
+    cancel: '取消',
     pending_approve: '待審批',
     pending_return: '待驗收',
     pass: '通過',
@@ -184,6 +185,8 @@ export default {
     stat_pending: '待審批',
     stat_overdue: '已逾期',
     borrow_status_pending_deposit: '待提交押金',
+    admin_pending_deposit: '未提交押金',
+    login_to_borrow: '登入後可借用',
     borrow_status_pending_approve: '待審批',
     borrow_status_borrowed: '借用中',
     borrow_status_pending_return: '待驗收歸還',
@@ -241,38 +244,94 @@ export default {
     ,account_settings: '帳號設定'
     ,email_hint: '請填寫HikLink外部郵箱'
     ,email: '郵箱'
+    ,no: '否'
+    ,yes: '是'
+    ,email_test: '發送測試郵件'
+    ,email_missing: '仍缺項'
+    ,email_command: '定時命令'
+    ,email_rule: '提醒規則'
+    ,email_sender: '發件帳號'
+    ,email_configured: 'SMTP 已配置'
+    ,email_system_tip: 'SMTP 僅用於系統發信（到期提醒/測試郵件）。發件帳號是郵箱地址，密碼是郵箱授權碼，不是本系統登入帳號。發出的郵件會在本頁留檔，僅 system 可查看。'
+    ,email_system: '郵箱提醒系統'
+    ,staff_id: '員工編號'
+    ,openid: '租戶標識'
     ,payment_code_alt: '收款碼'
     ,extend_processed: '延期審批已處理'
     ,extend_reject: '駁回延期'
     ,extend_agree: '同意延期'
     ,extend_approve_tab: '延期審批'
+    ,confirm_password: '確認密碼'
+    ,print_barcode: '列印條碼'
+    ,add_serial: '增加序列號'
+    ,serial_n: '序列號 {n}'
+    ,location_lab: '實驗室'
+    ,location_virtual: '虛擬庫'
+    ,no_materials: '暫無可借物料'
+    ,load_stock_failed: '庫存載入失敗，請重新整理重試'
+    ,load_borrow_failed: '借用記錄載入失敗，請重新整理重試'
+    ,return_pass_remark: '驗收通過'
+    ,approve_note: '審批備註'
+    ,deposit_ratio: '押金比例'
+    ,deposit_ratio_pct: '押金比例(%)'
+    ,deposit_auto: '押金金額(自動計算)'
+    ,edit_deposit_ratio: '按比例修改押金'
+    ,face_price: '面價'
+    ,sync_deposit_by_ratio: '按當前押金比例同步該類全部押金'
+    ,save: '儲存'
+    ,apply_reason: '申請原因'
+    ,submit_apply: '提交申請'
+    ,serial_colon: '序列號'
+    ,mine_only: '僅看我的'
+    ,resale_status_pending: '待審批'
+    ,resale_status_approved: '已通過'
+    ,resale_status_rejected: '已駁回'
+    ,resale_status_processed: '已處理'
+    ,email_test_tip: '請輸入測試收件人郵箱，用於驗證系統能否正常發信。'
+    ,email_test_to: '測試收件人郵箱'
+    ,email_test_to_required: '請填寫測試收件人郵箱'
+    ,borrow_detail: '借用詳情'
+    ,resale_direct: '直接轉銷'
+    ,resale_from_borrow: '借用轉銷'
+    ,resale_source: '轉銷來源'
+    ,resale_pick_item: '選擇要轉銷的設備'
+    ,customer_name: '客戶名稱'
+    ,customer_name_required: '請填寫客戶名稱'
+    ,resale_attachment_required: '請上傳至少一個附件'
+    ,rename_apply: '更改用戶名'
+    ,rename_tip: '更改用戶名需提交申請，由上級審批通過後生效。郵箱與密碼可直接修改。'
+    ,new_username: '新用戶名'
+    ,new_username_required: '請填寫新用戶名'
+    ,submit_rename: '提交改名申請'
+    ,rename_submitted: '改名申請已提交'
+
   },
   contact: '立即溝通',
-  sendmessage: '給他發一條消息',
+  sendmessage: '給他發一則訊息',
   send: '發送',
-  nomoremessage: '沒有更多消息',
-  loadmore: '加載更多',
+  nomoremessage: '沒有更多訊息',
+  loadmore: '載入更多',
   new: '新增',
-  newtip: '新增一條數據',
-  refresh: '刷新',
-  refreshtip: '刷新所有數據',
-  edit: '編輯這條數據',
-  confirmedit: '確認編輯數據',
-  canceledit: '取消編輯數據',
-  delete: '刪除這條數據',
+  newtip: '新增一筆資料',
+  refresh: '重新整理',
+  refreshtip: '重新整理所有資料',
+  edit: '編輯這筆資料',
+  confirmedit: '確認編輯資料',
+  canceledit: '取消編輯資料',
+  delete: '刪除這筆資料',
   deletetip: '此操作不可逆。 ',
-  confirmdelete: '確認刪除數據',
-  canceldelete: '取消刪除數據',
+  confirmdelete: '確認刪除資料',
+  canceldelete: '取消刪除資料',
   download: '下載',
-  downloadtip: '下載所有數據',
+  downloadtip: '下載所有資料',
   frombin: '從庫位',
   movetobin: '移庫',
   putaway: '上架',
   cyclecount: '動態盤點',
   cyclecountrecorder: '盤點記錄',
-  search: '關鍵字搜索',
-  creater: '創建人',
-  createtime: '創建時間',
+  search: '關鍵字搜尋',
+  creater: '建立人',
+  createtime: '建立時間',
   updatetime: '更新時間',
   action: '操作',
   previous: '上一頁',
@@ -372,11 +431,11 @@ export default {
       bin_name: '庫比特名稱',
       goods_code: '商品编码',
       goods_qty: '商品編碼',
-      creater: '創建人',
+      creater: '建立人',
       update_time: '更新時間',
-      create_time: '創建時間',
+      create_time: '建立時間',
       inbound: '收貨',
-      outbound: '发貨'
+      outbound: '發貨'
     }
   },
   finance: {
@@ -435,7 +494,7 @@ export default {
     addupload: '新增上傳'
   },
   download_center: {
-    createTime: '創建時間',
+    createTime: '建立時間',
     reset: '重置',
     start: '開始',
     end: '結束'
@@ -576,7 +635,7 @@ export default {
       error3: '請輸入姓名',
       lock: '鎖定',
       unlock: '解鎖',
-      role_master: '總管',
+      role_master: 'system',
       role_admin: '管理員',
       role_sales: '銷售',
       role_technical: '技術'
@@ -643,7 +702,7 @@ export default {
       warehouse_contact: '聯繫方式',
       warehouse_manager: '負責人',
       square_measure: '可用面積',
-      city_search: '都市搜索',
+      city_search: '都市搜尋',
       publish_warehouse: '發佈倉庫',
       Nopublish_warehouse: '召回倉庫'
     },
@@ -839,7 +898,7 @@ export default {
     405: '該功能被禁用(405)',
     408: '請求超時(408)',
     409: '數據衝突(409)',
-    410: '數據已刪除(410)',
+    410: '資料已刪除(410)',
     500: '服務器錯誤(500)',
     501: '服務未實現(501)',
     502: '網絡錯誤(502)',

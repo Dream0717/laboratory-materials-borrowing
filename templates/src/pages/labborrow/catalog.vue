@@ -2,7 +2,7 @@
   <div>
     <transition appear enter-active-class="animated fadeIn">
       <q-table
-        class="my-sticky-header-column-table shadow-24"
+        class="my-sticky-header-column-table shadow-24 align-fix-table"
         :data="tableRows"
         row-key="id"
         :loading="loading"
@@ -37,80 +37,101 @@
         <template v-slot:body>
           <q-tr>
             <q-td colspan="100%" style="padding: 0; vertical-align: top;">
-              <div v-if="!loading && !filteredGroups.length" class="text-grey q-pa-md">
-                {{ loadError || '暂无可借物料' }}
+              <div v-if="!loading && !typeTree.length" class="text-grey q-pa-md">
+                {{ loadError || $t('labborrow.no_materials') }}
               </div>
               <q-list v-else separator>
                 <q-expansion-item
-                  v-for="g in filteredGroups"
-                  :key="g.product_type + '::' + g.product_name"
-                  group="borrow-groups"
-                  header-class="bg-grey-2"
+                  v-for="t in typeTree"
+                  :key="'type-' + t.product_type"
+                  group="borrow-type-groups"
+                  header-class="bg-blue-1"
+                  :default-opened="!!filter"
                 >
                   <template v-slot:header>
                     <q-item-section>
-                      <q-item-label class="text-subtitle1">{{ g.product_name }}</q-item-label>
-                      <q-item-label caption>类型：{{ g.product_type }}</q-item-label>
+                      <q-item-label class="text-subtitle1 text-weight-medium">{{ t.product_type }}</q-item-label>
                     </q-item-section>
                     <q-item-section side>
                       <div class="row q-gutter-sm">
-                        <q-badge color="primary">总 {{ g.total_qty }}</q-badge>
-                        <q-badge color="positive">可借 {{ g.onhand_qty }}</q-badge>
-                        <q-badge color="warning">借用 {{ g.borrow_qty }}</q-badge>
+                        <q-badge color="primary">总 {{ t.total_qty }}</q-badge>
+                        <q-badge color="positive">可借 {{ t.onhand_qty }}</q-badge>
+                        <q-badge color="warning">借用 {{ t.borrow_qty }}</q-badge>
                       </div>
                     </q-item-section>
                   </template>
-
-                  <q-markup-table flat bordered dense>
-                    <thead>
-                      <tr>
-                        <th class="text-left">{{ $t('labborrow.serial_no') }}</th>
-                        <th class="text-center">{{ $t('labborrow.status') }}</th>
-                        <th class="text-right">{{ $t('labborrow.deposit_amount') }}</th>
-                        <th class="text-left">{{ $t('labborrow.location') }}</th>
-                        <th class="text-center">{{ $t('action') }}</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      <tr v-for="item in g.items" :key="item.id">
-                        <td class="text-left">{{ item.serial_no }}</td>
-                        <td class="text-center">
-                          <q-badge :color="statusColor(item.status)">{{ item.status_label }}</q-badge>
-                        </td>
-                        <td class="text-right">{{ item.deposit_amount }}</td>
-                        <td class="text-left">{{ item.location }}</td>
-                        <td class="text-center">
-                          <q-btn
-                            v-if="isAuthenticated && isManager"
-                            round
-                            flat
-                            push
-                            color="purple"
-                            icon="view_week"
-                            @click="showBarcode(item)"
-                          />
-                          <q-btn
-                            v-if="isAuthenticated && item.status === 'in_stock' && !cart.some(c => c.id === item.id)"
-                            round
-                            flat
-                            push
-                            color="orange"
-                            icon="add_shopping_cart"
-                            @click="addToCart(item)"
-                          />
-                          <q-btn
-                            v-if="isAuthenticated && item.status === 'in_stock'"
-                            round
-                            flat
-                            push
-                            color="primary"
-                            icon="login"
-                            @click="startBorrow([item])"
-                          />
-                        </td>
-                      </tr>
-                    </tbody>
-                  </q-markup-table>
+                  <q-list separator class="q-ml-md">
+                    <q-expansion-item
+                      v-for="g in t.products"
+                      :key="g.product_type + '::' + g.product_name"
+                      group="borrow-name-groups"
+                      header-class="bg-grey-2"
+                      :default-opened="!!filter"
+                    >
+                      <template v-slot:header>
+                        <q-item-section>
+                          <q-item-label class="text-subtitle2">{{ g.product_name }}</q-item-label>
+                        </q-item-section>
+                        <q-item-section side>
+                          <div class="row q-gutter-sm">
+                            <q-badge color="primary">总 {{ g.total_qty }}</q-badge>
+                            <q-badge color="positive">可借 {{ g.onhand_qty }}</q-badge>
+                            <q-badge color="warning">借用 {{ g.borrow_qty }}</q-badge>
+                          </div>
+                        </q-item-section>
+                      </template>
+                      <q-markup-table flat bordered dense>
+                        <thead>
+                          <tr>
+                            <th class="text-left">{{ $t('labborrow.serial_no') }}</th>
+                            <th class="text-center">{{ $t('labborrow.status') }}</th>
+                            <th class="text-right">{{ $t('labborrow.deposit_amount') }}</th>
+                            <th class="text-left">{{ $t('labborrow.location') }}</th>
+                            <th class="text-center">{{ $t('action') }}</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          <tr v-for="item in g.items" :key="item.id">
+                            <td class="text-left">{{ item.serial_no }}</td>
+                            <td class="text-center">
+                              <q-badge :color="statusColor(item.status)">{{ item.status_label }}</q-badge>
+                            </td>
+                            <td class="text-right">{{ item.deposit_amount }}</td>
+                            <td class="text-left">{{ item.location }}</td>
+                            <td class="text-center">
+                              <q-btn
+                                v-if="isAuthenticated && isManager"
+                                round
+                                flat
+                                push
+                                color="purple"
+                                icon="view_week"
+                                @click="showBarcode(item)"
+                              />
+                              <q-btn
+                                v-if="isAuthenticated && item.status === 'in_stock' && !cart.some(c => c.id === item.id)"
+                                round
+                                flat
+                                push
+                                color="orange"
+                                icon="add_shopping_cart"
+                                @click="addToCart(item)"
+                              />
+                              <q-btn
+                                v-if="isAuthenticated && item.status === 'in_stock'"
+                                round
+                                flat
+                                push
+                                color="primary"
+                                icon="login"
+                                @click="startBorrow([item])"
+                              />
+                            </td>
+                          </tr>
+                        </tbody>
+                      </q-markup-table>
+                    </q-expansion-item>
+                  </q-list>
                 </q-expansion-item>
               </q-list>
             </q-td>
@@ -208,7 +229,7 @@
         </q-card-section>
         <q-card-actions align="right">
           <q-btn flat :label="$t('close')" v-close-popup />
-          <q-btn v-if="isManager" color="primary" icon="print" label="打印条码" @click="printBarcode" />
+          <q-btn v-if="isManager" color="primary" icon="print" :label="$t('labborrow.print_barcode')" @click="printBarcode" />
         </q-card-actions>
       </q-card>
     </q-dialog>
@@ -228,6 +249,7 @@ export default {
   data () {
     return {
       groups: [],
+      rawTypeTree: [],
       loading: false,
       loadError: '',
       filter: '',
@@ -260,31 +282,47 @@ export default {
     isManager () {
       if (!this.isAuthenticated) return false
       const t = LocalStorage.getItem('staff_type') || ''
-      return t === 'Master' || t === 'Admin' || t === '总管' || t === '管理员'
+      return ['Master', 'Admin', '总管', '管理员', 'system'].includes(t)
     },
-    loginName () {
-      return LocalStorage.getItem('login_name') || ''
+    displayName () {
+      return LocalStorage.getItem('real_name') || LocalStorage.getItem('login_name') || ''
     },
     borrowerChanged () {
-      return (this.form.borrower_name || '').trim() !== (this.loginName || '').trim()
+      const current = (this.form.borrower_name || '').trim()
+      const aliases = [
+        LocalStorage.getItem('real_name') || '',
+        LocalStorage.getItem('login_name') || ''
+      ].map(n => n.trim()).filter(Boolean)
+      return current && aliases.length ? aliases.indexOf(current) === -1 : false
     },
     cartDepositTotal () {
       return this.cart.reduce((s, c) => s + Number(c.deposit_amount || 0), 0).toFixed(2)
     },
-    filteredGroups () {
+    typeTree () {
       const kw = (this.filter || '').trim().toLowerCase()
-      if (!kw) return this.groups
-      return this.groups.filter(g => {
-        if ((g.product_name || '').toLowerCase().includes(kw)) return true
-        if ((g.product_type || '').toLowerCase().includes(kw)) return true
-        return (g.items || []).some(i => (i.serial_no || '').toLowerCase().includes(kw))
-      }).map(g => {
-        if ((g.product_name || '').toLowerCase().includes(kw) || (g.product_type || '').toLowerCase().includes(kw)) return g
-        return {
-          ...g,
-          items: (g.items || []).filter(i => (i.serial_no || '').toLowerCase().includes(kw))
-        }
+      let groups = this.groups || []
+      if (kw) {
+        groups = groups.filter(g => {
+          if ((g.product_name || '').toLowerCase().includes(kw)) return true
+          if ((g.product_type || '').toLowerCase().includes(kw)) return true
+          return (g.items || []).some(i => (i.serial_no || '').toLowerCase().includes(kw))
+        }).map(g => {
+          if ((g.product_name || '').toLowerCase().includes(kw) || (g.product_type || '').toLowerCase().includes(kw)) return g
+          return { ...g, items: (g.items || []).filter(i => (i.serial_no || '').toLowerCase().includes(kw)) }
+        })
+      }
+      if (this.rawTypeTree && this.rawTypeTree.length && !kw) return this.rawTypeTree
+      const map = {}
+      groups.forEach(g => {
+        const t = g.product_type || '未分类'
+        if (!map[t]) map[t] = { product_type: t, total_qty: 0, onhand_qty: 0, borrow_qty: 0, damage_qty: 0, products: [] }
+        map[t].products.push(g)
+        map[t].total_qty += g.total_qty || 0
+        map[t].onhand_qty += g.onhand_qty || 0
+        map[t].borrow_qty += g.borrow_qty || 0
+        map[t].damage_qty += g.damage_qty || 0
       })
+      return Object.values(map)
     }
   },
   methods: {
@@ -344,10 +382,12 @@ export default {
       const getOverview = this.isAuthenticated ? getauth : get
       getOverview('labborrow/material/product_overview/').then(res => {
         this.groups = res.groups || res.results || []
+        this.rawTypeTree = res.type_tree || []
         this.loading = false
       }).catch(error => {
         this.groups = []
-        this.loadError = (error && error.response && error.response.data && error.response.data.detail) || '库存加载失败，请刷新重试'
+        this.rawTypeTree = []
+        this.loadError = (error && error.response && error.response.data && error.response.data.detail) || this.$t('labborrow.load_stock_failed')
         this.loading = false
       })
     },
@@ -379,7 +419,7 @@ export default {
         usage_purpose: '',
         equipment_demand: this.buildEquipmentDemand(items),
         responsible_person: '',
-        borrower_name: this.loginName
+        borrower_name: this.displayName
       }
       this.borrowForm = true
     },
@@ -403,7 +443,7 @@ export default {
         usage_purpose: this.form.usage_purpose,
         equipment_demand: this.form.equipment_demand,
         responsible_person: this.form.responsible_person,
-        borrower_name: this.form.borrower_name || this.loginName
+        borrower_name: this.form.borrower_name || this.displayName
       }
       this.submitting = true
       postauth('labborrow/borrow/', payload).then(res => {

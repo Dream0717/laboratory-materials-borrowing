@@ -7,11 +7,12 @@ from rest_framework.views import APIView
 
 from userprofile.models import Users
 from utils.md5 import Md5
-from .apply_models import RegisterApplyModel
+from .apply_models import RegisterApplyModel, RenameApplyModel
 from .models import ListModel
 from .roles import (
     ADMIN, MASTER, SALES, TECHNICAL, USER_ROLES,
-    can_approve_admin_apply, can_approve_user_apply, normalize_role, role_label
+    can_approve_admin_apply, can_approve_user_apply, can_manage_staff,
+    normalize_role, role_label
 )
 
 
@@ -107,13 +108,14 @@ class RegisterApplyView(APIView):
         ).exists():
             raise APIException({'detail': '该账号已有待审批申请，请勿重复提交'})
 
+        from django.contrib.auth.hashers import make_password
         obj = RegisterApplyModel.objects.create(
             apply_type=apply_type,
             staff_type=staff_type,
             hiklink=hiklink,
             real_name=real_name,
             email=email,
-            password=password1,
+            password=make_password(password1),
             openid=openid,
             status=RegisterApplyModel.STATUS_PENDING,
         )
@@ -226,7 +228,10 @@ class RegisterApplyActionView(APIView):
 
             # 管理员/销售/技术：一律用注册密码开通登录账号
             from .account_sync import ensure_login_user
-            ensure_login_user(obj.hiklink, obj.password, obj.openid, developer=False)
+            ensure_login_user(
+                obj.hiklink, obj.password, obj.openid,
+                developer=False, password_is_hashed=True,
+            )
 
             obj.status = RegisterApplyModel.STATUS_APPROVED
             obj.remark = remark or '已通过'
@@ -284,6 +289,8 @@ class ProfileUpdateView(APIView):
         actor = actor_staff(request)
         if not actor:
             raise APIException({'detail': '未找到当前员工信息'})
+        if request.data.get('staff_name') or request.data.get('new_name') or request.data.get('username'):
+            raise APIException({'detail': '不支持修改登录账号'})
         email = str(request.data.get('email') or '').strip()
         password = str(request.data.get('password') or '')
         password2 = str(request.data.get('password2') or '')
@@ -302,4 +309,101 @@ class ProfileUpdateView(APIView):
             from .account_sync import ensure_login_user
             ensure_login_user(actor.staff_name, password, actor.openid, developer=False)
         actor.save(update_fields=['email', 'update_time'])
-        return Response({'detail': '个人资料已更新', 'email': actor.email}, status=200)
+        return Response({'detail': '个人资料已更新', 'email': actor.email, 'ok': True}, status=200)
+
+
+class RenameApplyView(APIView):
+    """用户提交更改用户名申请。"""
+    def post(self, request, *args, **kwargs):
+        actor = actor_staff(request)
+        if not actor:
+            raise APIException({'detail': '未找到当前员工信息'})
+        new_name = str(request.data.get('new_name') or request.data.get('staff_name') or '').strip()
+        if not new_name:
+            raise APIException({'detail': '请填写新用户名'})
+        if new_name == actor.staff_name:
+            raise APIException({'detail': '新用户名与当前相同'})
+        if ListModel.objects.filter(openid=actor.openid, staff_name=new_name, is_delete=False).exists():
+            raise APIException({'detail': '该用户名已被占用'})
+        if User.objects.filter(username=new_name).exists():
+            raise APIException({'detail': '该用户名已被占用'})
+        if RenameApplyModel.objects.filter(
+            openid=actor.openid, staff_id=actor.id, status=RenameApplyModel.STATUS_PENDING, is_delete=False
+        ).exists():
+            raise APIException({'detail': '已有待审批的改名申请'})
+        obj = RenameApplyModel.objects.create(
+            staff_id=actor.id,
+            old_name=actor.staff_name,
+            new_name=new_name,
+            applicant_name=actor.real_name or actor.staff_name,
+            openid=actor.openid,
+        )
+        return Response({'detail': '改名申请已提交，等待上级审批', 'id': obj.id, 'ok': True}, status=200)
+
+    def get(self, request, *args, **kwargs):
+        actor = actor_staff(request)
+        if not actor:
+            raise APIException({'detail': '未找到当前员工信息'})
+        role = normalize_role(actor.staff_type)
+        qs = RenameApplyModel.objects.filter(openid=actor.openid, is_delete=False)
+        status = request.GET.get('status') or 'pending'
+        if status != 'all':
+            qs = qs.filter(status=status)
+        # 非管理员只能看自己的；管理员看可管理的下级申请
+        if role not in (MASTER, ADMIN):
+            qs = qs.filter(staff_id=actor.id)
+        rows = []
+        for o in qs.order_by('-id')[:200]:
+            target = ListModel.objects.filter(id=o.staff_id, is_delete=False).first()
+            if role in (MASTER, ADMIN) and target and not can_manage_staff(role, target.staff_type):
+                if o.staff_id != actor.id:
+                    continue
+            rows.append({
+                'id': o.id,
+                'staff_id': o.staff_id,
+                'old_name': o.old_name,
+                'new_name': o.new_name,
+                'applicant_name': o.applicant_name,
+                'status': o.status,
+                'remark': o.remark,
+                'approve_by': o.approve_by,
+                'create_time': o.create_time.strftime('%Y-%m-%d %H:%M:%S') if o.create_time else '',
+            })
+        return Response({'results': rows, 'count': len(rows)}, status=200)
+
+
+class RenameApplyActionView(APIView):
+    def post(self, request, pk, *args, **kwargs):
+        actor = actor_staff(request)
+        if not actor:
+            raise APIException({'detail': '未找到当前员工信息'})
+        obj = RenameApplyModel.objects.filter(id=pk, openid=actor.openid, is_delete=False).first()
+        if not obj or obj.status != RenameApplyModel.STATUS_PENDING:
+            raise APIException({'detail': '申请不存在或已处理'})
+        target = ListModel.objects.filter(id=obj.staff_id, openid=actor.openid, is_delete=False).first()
+        if not target:
+            raise APIException({'detail': '原账号不存在'})
+        if not can_manage_staff(actor.staff_type, target.staff_type):
+            raise APIException({'detail': '无权审批该改名申请'})
+        action = str(request.data.get('action') or 'approve').lower()
+        remark = str(request.data.get('remark') or '')
+        if action in ('reject', '驳回'):
+            obj.status = RenameApplyModel.STATUS_REJECTED
+            obj.remark = remark or '已驳回'
+            obj.approve_by = actor.staff_name
+            obj.save()
+            return Response({'detail': '已驳回改名申请', 'ok': True}, status=200)
+        new_name = obj.new_name
+        if ListModel.objects.filter(openid=actor.openid, staff_name=new_name, is_delete=False).exclude(id=target.id).exists():
+            raise APIException({'detail': '新用户名已被占用'})
+        old_name = target.staff_name
+        with transaction.atomic():
+            target.staff_name = new_name
+            target.save(update_fields=['staff_name', 'update_time'])
+            User.objects.filter(username=old_name).update(username=new_name)
+            Users.objects.filter(name=old_name, openid=actor.openid).update(name=new_name)
+            obj.status = RenameApplyModel.STATUS_APPROVED
+            obj.remark = remark or '已通过'
+            obj.approve_by = actor.staff_name
+            obj.save()
+        return Response({'detail': '已通过，用户名已更新', 'ok': True}, status=200)

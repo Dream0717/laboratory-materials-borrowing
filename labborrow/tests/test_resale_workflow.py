@@ -16,7 +16,13 @@ class ResaleWorkflowTests(TestCase):
         self.material = MaterialModel.objects.create(openid=self.openid, product_type='相机', product_name='测试相机', serial_no='S1', barcode='B1', creater='user')
 
     def test_resale_requires_attachment_and_marks_material_pending(self):
-        request = APIRequestFactory().post('/labborrow/resale/', {'material_id': self.material.id, 'attachments': SimpleUploadedFile('proof.pdf', b'%PDF', content_type='application/pdf')}, format='multipart')
+        request = APIRequestFactory().post('/labborrow/resale/', {
+            'material_id': self.material.id,
+            'customer_name': 'Test Customer',
+            'attachments': SimpleUploadedFile(
+                'proof.pdf', b'%PDF', content_type='application/pdf'
+            ),
+        }, format='multipart')
         request.META['HTTP_OPERATOR'] = str(self.staff.id)
         force_authenticate(request, user=self.user, token=SimpleNamespace(openid=self.openid, name='user', appid='resale-app'))
         response = ResaleView.as_view()(request)

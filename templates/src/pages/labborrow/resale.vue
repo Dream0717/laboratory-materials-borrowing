@@ -1,6 +1,6 @@
 <template>
   <div>
-    <q-table :data="rows" :columns="columns" row-key="id" flat bordered :loading="loading" hide-bottom>
+    <q-table class="align-fix-table" :data="rows" :columns="columns" row-key="id" flat bordered :loading="loading" hide-bottom>
       <template v-slot:top>
         <q-btn icon="refresh" :label="$t('refresh')" @click="load" />
         <q-space />
@@ -47,19 +47,24 @@ export default {
       files: [],
       form: { material_id: '', borrow_id: '', reason: '' },
       columns: [
-        { name: 'material_id', label: this.$t('labborrow.material_id'), field: 'material_id' },
-        { name: 'status', label: this.$t('labborrow.status'), field: 'status' },
-        { name: 'reason', label: this.$t('labborrow.reason'), field: 'reason' },
-        { name: 'attachments', label: this.$t('attachment'), field: 'attachments' },
-        { name: 'action', label: this.$t('action'), field: 'action' }
+        { name: 'material_id', label: this.$t('labborrow.material_id'), field: 'material_id', align: 'left' },
+        { name: 'status', label: this.$t('labborrow.status'), field: 'status_label', align: 'center' },
+        { name: 'reason', label: this.$t('labborrow.reason'), field: 'reason', align: 'left' },
+        { name: 'attachments', label: this.$t('attachment'), field: 'attachments', align: 'center' },
+        { name: 'action', label: this.$t('action'), field: 'action', align: 'center' }
       ]
     }
   },
-  computed: { isManager () { return ['Master', 'Admin', '总管', '管理员'].includes(LocalStorage.getItem('staff_type')) } },
+  computed: { isManager () { return ['Master', 'Admin', '总管', '管理员', 'system'].includes(LocalStorage.getItem('staff_type')) } },
   methods: {
     load () {
       this.loading = true
-      getauth('labborrow/resale/').then(res => { this.rows = res.results || [] }).finally(() => { this.loading = false })
+      getauth('labborrow/resale/').then(res => {
+        this.rows = (res.results || []).map(row => ({
+          ...row,
+          status_label: this.$t('labborrow.resale_status_' + (row.status || 'pending'))
+        }))
+      }).finally(() => { this.loading = false })
       this.loadingChoices = true
       Promise.all([getauth('labborrow/material/?status=in_stock&max_page=500'), getauth('labborrow/borrow/?status=borrowed&mine=1&max_page=500')]).then(([materials, borrows]) => {
         this.materialOptions = (materials.results || materials || []).map(item => ({ ...item, label: `${item.product_name} / ${item.serial_no}` }))

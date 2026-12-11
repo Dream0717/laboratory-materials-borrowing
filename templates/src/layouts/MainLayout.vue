@@ -29,7 +29,8 @@
           </div>
         </transition>
         <q-space />
-        <transition appear enter-active-class="animated zoomIn">
+        <!-- 语言切换暂时隐藏，逻辑保留 -->
+        <transition v-if="false" appear enter-active-class="animated zoomIn">
           <q-btn
             round
             dense
@@ -73,21 +74,6 @@
                   <div class="text-h6 q-mb-md">
                     {{ $t("index.user_center") }}
                   </div>
-                  <q-btn
-                    flat
-                    rounded
-                    class="full-width"
-                    align="left"
-                    :label="$t('index.change_user')"
-                    @click="login = true"
-                  >
-                    <q-tooltip
-                      content-class="bg-amber text-black shadow-4"
-                      :offset="[10, 10]"
-                      content-style="font-size: 12px"
-                      >{{ $t("index.change_user") }}</q-tooltip
-                    >
-                  </q-btn>
                   <q-btn
                     flat
                     rounded
@@ -195,7 +181,6 @@
       <q-scroll-area class="fit" style="overflow-y: auto">
         <q-list>
           <q-item
-            v-if="canSeeStockManage"
             clickable
             :to="{ name: 'stocklist' }"
             @click="linkChange('stock')"
@@ -208,10 +193,14 @@
               ><q-icon name="multiline_chart"
             /></q-item-section>
             <q-item-section>{{ stockMenuLabel }}</q-item-section>
+            <q-item-section v-if="authin === '1' && notifyCounts.deposit_apply_pending > 0" side>
+              <q-badge color="red">{{ notifyCounts.deposit_apply_pending }}</q-badge>
+            </q-item-section>
           </q-item>
           <q-item
+            v-if="authin === '1'"
             clickable
-            :to="{ name: authin === '1' ? 'labmyborrow' : 'labcatalog' }"
+            :to="{ name: 'labmyborrow' }"
             @click="linkChange('labborrow')"
             v-ripple
             exact
@@ -219,7 +208,10 @@
             :class="{ 'my-menu-link': link === 'labborrow' && link !== '' }"
           >
             <q-item-section avatar><q-icon name="science" /></q-item-section>
-            <q-item-section>{{ authin === '1' ? $t("menuItem.labborrow") : '库存查询' }}</q-item-section>
+            <q-item-section>{{ $t("menuItem.labborrow") }}</q-item-section>
+            <q-item-section v-if="labborrowBadge > 0" side>
+              <q-badge color="red">{{ labborrowBadge }}</q-badge>
+            </q-item-section>
           </q-item>
           <q-item
             v-if="authin === '1' && canSeeTodoMenu"
@@ -233,6 +225,9 @@
           >
             <q-item-section avatar><q-icon name="checklist" /></q-item-section>
             <q-item-section>{{ $t("menuItem.todo") }}</q-item-section>
+            <q-item-section v-if="notifyCounts.todo_pending > 0" side>
+              <q-badge color="red">{{ notifyCounts.todo_pending }}</q-badge>
+            </q-item-section>
           </q-item>
           <q-item
             v-if="authin === '1' && canSeeSuggestionMenu"
@@ -275,6 +270,9 @@
           >
             <q-item-section avatar><q-icon name="how_to_reg" /></q-item-section>
             <q-item-section>{{ $t("menuItem.register_approve") }}</q-item-section>
+            <q-item-section v-if="notifyCounts.register_pending > 0" side>
+              <q-badge color="red">{{ notifyCounts.register_pending }}</q-badge>
+            </q-item-section>
           </q-item>
           <q-item
             v-if="authin === '1' && canSeeOpLog"
@@ -288,6 +286,19 @@
           >
             <q-item-section avatar><q-icon name="history" /></q-item-section>
             <q-item-section>{{ $t("menuItem.oplog") }}</q-item-section>
+          </q-item>
+          <q-item
+            v-if="authin === '1' && canSeeEmailSystem"
+            clickable
+            :to="{ name: 'emailsystem' }"
+            @click="linkChange('emailsystem')"
+            v-ripple
+            exact
+            :active="link === 'emailsystem' && link !== ''"
+            :class="{ 'my-menu-link': link === 'emailsystem' && link !== '' }"
+          >
+            <q-item-section avatar><q-icon name="outgoing_mail" /></q-item-section>
+            <q-item-section>{{ $t("menuItem.email_system") }}</q-item-section>
           </q-item>
         </q-list>
       </q-scroll-area>
@@ -586,18 +597,36 @@ export default {
         password2: ''
       },
       userRoleOptions: [
-        { label: '销售', value: 'Sales' },
-        { label: '技术', value: 'Technical' }
+        { label: this.$t('index.role_sales'), value: 'Sales' },
+        { label: this.$t('index.role_technical'), value: 'Technical' }
       ],
       needLogin: '',
-      staffTypeCode: LocalStorage.getItem('staff_type') || ''
+      staffTypeCode: LocalStorage.getItem('staff_type') || '',
+      notifyCounts: {
+        pending_deposit: 0,
+        pending_approve: 0,
+        pending_return: 0,
+        extend_pending: 0,
+        todo_pending: 0,
+        register_pending: 0,
+        resale_pending: 0,
+        deposit_apply_pending: 0
+      },
+      notifyTimer: null
     }
   },
   computed: {
     isManagerRole () {
       const t = this.staffTypeCode || LocalStorage.getItem('staff_type') || ''
       return this.authin === '1' && LocalStorage.getItem('auth') === '1' &&
-        (t === 'Master' || t === 'Admin' || t === '总管' || t === '管理员')
+        (t === 'Master' || t === 'Admin' || t === '总管' || t === '管理员' || t === 'system')
+    },
+    labborrowBadge () {
+      // 未交押金角标只挂在「借用详情」页签，侧栏只统计审批类待办
+      return (this.notifyCounts.pending_approve || 0) +
+        (this.notifyCounts.pending_return || 0) +
+        (this.notifyCounts.extend_pending || 0) +
+        (this.notifyCounts.resale_pending || 0)
     },
     canSeeApplyMenu () {
       return this.isManagerRole
@@ -606,10 +635,11 @@ export default {
       return this.isManagerRole
     },
     canSeeStockManage () {
-      // 用户可查询库存；管理操作在库存页内按角色限制
-      return this.authin === '1'
+      // 未登录/已登录均展示同一库存页；管理操作在库存页内按角色限制
+      return true
     },
     stockMenuLabel () {
+      if (this.authin !== '1') return this.$t('menuItem.stock_query')
       return this.isManagerRole
         ? this.$t('menuItem.stock')
         : this.$t('menuItem.stock_query')
@@ -622,6 +652,10 @@ export default {
     },
     canSeeOpLog () {
       return this.isManagerRole
+    },
+    canSeeEmailSystem () {
+      const t = this.staffTypeCode || LocalStorage.getItem('staff_type') || ''
+      return this.authin === '1' && (t === 'Master' || t === '总管' || t === 'system')
     },
     canSeeWmsOps () {
       return false
@@ -727,8 +761,8 @@ export default {
             color: 'green'
           })
           localStorage.removeItem('menulink')
-          _this.link = ''
-          _this.$router.push({ name: 'web_index' })
+          _this.link = 'stock'
+          _this.$router.push({ name: 'stocklist' })
           window.setTimeout(() => {
             location.reload()
           }, 1)
@@ -758,7 +792,8 @@ export default {
       // _this.staffType();
       localStorage.removeItem('menulink')
       _this.link = ''
-      _this.$router.push({ name: 'labcatalog' })
+      _this.link = 'stock'
+      _this.$router.push({ name: 'stocklist' })
       window.setTimeout(() => {
         location.reload()
       }, 1)
@@ -896,6 +931,31 @@ export default {
       this.ensureTenantOpenid()
       this.login = true
       this.register = false
+    },
+    loadNotifyCounts () {
+      if (this.authin !== '1' || !this.isManagerRole) {
+        this.notifyCounts = {
+          pending_deposit: 0,
+          pending_approve: 0,
+          pending_return: 0,
+          extend_pending: 0,
+          todo_pending: 0,
+          register_pending: 0,
+          resale_pending: 0,
+          deposit_apply_pending: 0
+        }
+        return
+      }
+      getauth('labborrow/notify_counts/').then(res => {
+        this.notifyCounts = Object.assign({}, this.notifyCounts, res || {})
+      }).catch(() => {})
+    },
+    startNotifyPolling () {
+      this.loadNotifyCounts()
+      if (this.notifyTimer) clearInterval(this.notifyTimer)
+      this.notifyTimer = setInterval(() => {
+        this.loadNotifyCounts()
+      }, 30000)
     }
   },
   created () {
@@ -922,7 +982,10 @@ export default {
   },
   mounted () {
     var _this = this
-    if (_this.authin === '1') _this.warehouseOptionsGet()
+    if (_this.authin === '1') {
+      _this.warehouseOptionsGet()
+      _this.startNotifyPolling()
+    }
     _this.link = localStorage.getItem('menulink')
     Bus.$on('needLogin', (val) => {
       _this.isLoggedIn()
@@ -932,6 +995,7 @@ export default {
   },
   beforeDestroy () {
     Bus.$off('needLogin')
+    if (this.notifyTimer) clearInterval(this.notifyTimer)
   },
   destroyed () {
   },

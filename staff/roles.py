@@ -5,13 +5,23 @@ SALES = 'Sales'
 TECHNICAL = 'Technical'
 
 ROLE_LABELS = {
-    MASTER: '总管',
+    MASTER: 'system',
     ADMIN: '管理员',
     SALES: '销售',
     TECHNICAL: '技术',
 }
 
+# 兼容历史中文称呼
+LABEL_ALIASES = {
+    '总管': MASTER,
+    '管理员': ADMIN,
+    '销售': SALES,
+    '技术': TECHNICAL,
+    'system': MASTER,
+}
+
 LABEL_TO_ROLE = {v: k for k, v in ROLE_LABELS.items()}
+LABEL_TO_ROLE.update(LABEL_ALIASES)
 
 # 用户端可选职位
 USER_ROLES = (SALES, TECHNICAL)

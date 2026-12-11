@@ -54,6 +54,7 @@ urlpatterns = [
         'post': 'extend_action',
     }), name='lab_borrow_extend_action'),
     path('payment-code/', views.PaymentCodeView.as_view(), name='lab_payment_code'),
+    path('private-file/', views.PrivateMediaView.as_view(), name='lab_private_file'),
     path('resale/', views.ResaleView.as_view(), name='lab_resale'),
     re_path(r'^resale/(?P<pk>\d+)/action/$', views.ResaleActionView.as_view(), name='lab_resale_action'),
     re_path(r'^borrow/(?P<pk>\d+)/cancel/$', views.BorrowViewSet.as_view({
@@ -65,6 +66,9 @@ urlpatterns = [
     re_path(r'^deposit/apply/(?P<pk>\d+)/action/$', views.DepositApplyActionView.as_view(), name='lab_deposit_apply_action'),
     path('settings/', views.LabSettingsView.as_view(), name='lab_settings'),
     path('profile/', views.ProfileView.as_view(), name='lab_profile'),
+    path('notify_counts/', views.NotifyCountsView.as_view(), name='lab_notify_counts'),
+    path('email_settings/', views.EmailSettingsView.as_view(), name='lab_email_settings'),
+    path('email_sent_logs/', views.EmailSentLogView.as_view(), name='lab_email_sent_logs'),
     path('oplog/', views.OperationLogView.as_view(), name='lab_oplog'),
     path('oplog/cloud_upload/', views.CloudLogUploadView.as_view(), name='lab_oplog_cloud_upload'),
     path('suggestion/', views.SuggestionView.as_view(), name='lab_suggestion'),

@@ -75,11 +75,18 @@ function isBizErrorPayload (data) {
   if (!data || typeof data !== 'object') return false
   const sc = Number(data.status_code || 0)
   if (sc >= 400) return true
-  // 仅有 detail、没有业务数据时，视为业务失败（如会话失效）
+  if (data.ok === false || data.success === false) return true
+  // HTTP 200 下很多成功接口也会返回中文 detail（如“已更新…”），不能一律当失败。
+  // 仅拦截明确的会话/登录类错误；真正业务错误通常走 4xx。
   if (data.detail && data.detail !== 'success') {
     if (data.results !== undefined || data.id !== undefined || data.count !== undefined) return false
     if (data.path || data.url || data.openid || data.stats) return false
-    return true
+    if (data.updated !== undefined || data.deposit_amount !== undefined || data.valuation !== undefined) return false
+    const d = String(data.detail)
+    if (d.indexOf('其他设备') !== -1 || d.indexOf('会话') !== -1 || d.indexOf('请重新登录') !== -1 || d.indexOf('未登录') !== -1) {
+      return true
+    }
+    return false
   }
   return false
 }

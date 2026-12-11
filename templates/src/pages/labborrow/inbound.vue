@@ -2,7 +2,7 @@
   <div>
     <transition appear enter-active-class="animated fadeIn">
       <q-table
-        class="my-sticky-header-column-table shadow-24"
+        class="my-sticky-header-column-table shadow-24 align-fix-table"
         :data="tableRows"
         row-key="id"
         :columns="columns"
@@ -16,7 +16,7 @@
         <template v-slot:top>
           <div class="text-subtitle1">{{ $t('labborrow.batch_inbound') }}</div>
           <q-space />
-          <q-btn outline color="primary" icon="add" label="增加序列号" @click="addSerial" />
+          <q-btn outline color="primary" icon="add" :label="$t('labborrow.add_serial')" @click="addSerial" />
           <q-btn class="q-ml-sm" color="primary" icon="cloud_upload" :label="$t('submit')" :loading="loading" @click="submit" />
         </template>
 
@@ -70,10 +70,10 @@
 
                 <q-input dense outlined stack-label hide-bottom-space v-model="form.valuation" type="number" :label="$t('labborrow.valuation')" @input="syncDeposit" />
                 <q-input dense outlined stack-label hide-bottom-space v-model="form.deposit_amount" type="number" :label="$t('labborrow.deposit_amount')" />
-                <q-select dense outlined stack-label hide-bottom-space v-model="form.location" :options="locationOptions" :label="$t('labborrow.location')" />
+                <q-select dense outlined stack-label hide-bottom-space emit-value map-options v-model="form.location" :options="locationOptions" :label="$t('labborrow.location')" />
 
                 <q-separator class="q-my-sm" />
-                <div class="text-subtitle2">序列号</div>
+                <div class="text-subtitle2">{{ $t('labborrow.serial_no') }}</div>
 
                 <div v-for="(row, idx) in serials" :key="idx" class="row items-center q-col-gutter-sm q-mb-sm">
                   <div class="col">
@@ -83,7 +83,7 @@
                       stack-label
                       hide-bottom-space
                       v-model="row.serial_no"
-                      :label="'序列号 ' + (idx + 1)"
+                      :label="$t('labborrow.serial_n', { n: idx + 1 })"
                     />
                   </div>
                   <div class="col-auto">
@@ -120,7 +120,10 @@ export default {
       height: this.$q.screen.height - 220 + 'px',
       tableRows: [{ id: 1 }],
       columns: [{ name: 'content', label: '', field: 'content', align: 'left' }],
-      locationOptions: ['实验室', '虚拟库'],
+      locationOptions: [
+        { label: this.$t('labborrow.location_lab'), value: '实验室' },
+        { label: this.$t('labborrow.location_virtual'), value: '虚拟库' }
+      ],
       depositRatio: 0.4,
       typeOptions: [],
       nameOptions: [],

@@ -18,6 +18,7 @@ class StaffPostSerializer(serializers.ModelSerializer):
     openid = serializers.CharField(read_only=False, required=False, validators=[datasolve.openid_validate])
     staff_name = serializers.CharField(read_only=False, required=True, validators=[datasolve.data_validate])
     real_name = serializers.CharField(read_only=False, required=True, validators=[datasolve.data_validate])
+    email = serializers.EmailField(read_only=False, required=True)
     staff_type = serializers.CharField(read_only=False, required=True, validators=[datasolve.data_validate])
     class Meta:
         model = ListModel

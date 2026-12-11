@@ -212,16 +212,39 @@
 // 表格列与自定义 body 对齐
 .align-fix-table
   .q-table th,
-  .q-table td
-    vertical-align: middle
+  .q-table td,
+  .q-table .q-td,
+  .q-table .q-th
+    vertical-align: middle !important
 
   .q-table th
     white-space: nowrap
 
+  .q-table td,
+  .q-table .q-td
+    word-break: break-word
+
+  // 保证自定义 body 插槽与表头 align 一致
+  .q-table th.text-left,
+  .q-table td.text-left,
+  .q-table .q-td.text-left
+    text-align: left !important
+
+  .q-table th.text-right,
+  .q-table td.text-right,
+  .q-table .q-td.text-right
+    text-align: right !important
+
+  .q-table th.text-center,
+  .q-table td.text-center,
+  .q-table .q-td.text-center
+    text-align: center !important
+
 .my-sticky-header-column-table
   .q-table th,
-  .q-table td
-    vertical-align: middle
+  .q-table td,
+  .q-table .q-td
+    vertical-align: middle !important
 
   table.q-markup-table th,
   table.q-markup-table td

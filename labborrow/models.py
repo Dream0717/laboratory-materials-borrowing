@@ -43,11 +43,52 @@ class LabSettingsModel(models.Model):
     cloud_log_interval_minutes = models.IntegerField(default=60, verbose_name='云日志上传间隔(分钟)')
     cloud_log_enabled = models.BooleanField(default=True, verbose_name='启用云日志上传')
     cloud_log_last_upload = models.DateTimeField(blank=True, null=True, verbose_name='上次云日志上传时间')
+    # SMTP 发件配置（仅发件；密码为邮箱授权码，不是系统登录密码）
+    email_host = models.CharField(max_length=255, blank=True, default='', verbose_name='SMTP主机')
+    email_port = models.IntegerField(default=465, verbose_name='SMTP端口')
+    email_use_ssl = models.BooleanField(default=True, verbose_name='SMTP使用SSL')
+    email_host_user = models.CharField(max_length=255, blank=True, default='', verbose_name='SMTP发件账号')
+    email_host_password = models.CharField(max_length=1024, blank=True, default='', verbose_name='SMTP授权码（加密）')
+    email_from = models.CharField(max_length=255, blank=True, default='', verbose_name='发件人显示地址')
     update_time = models.DateTimeField(auto_now=True, blank=True, null=True)
 
     class Meta:
         db_table = 'lab_settings'
         verbose_name = 'Lab Settings'
+
+
+class EmailSentLogModel(models.Model):
+    """系统发件留档（仅 system 可查看）。"""
+    MAIL_TYPE_CHOICES = (
+        ('due_reminder', '到期提醒'),
+        ('overdue_reminder', '逾期提醒'),
+        ('test', '测试邮件'),
+        ('other', '其他'),
+    )
+    STATUS_CHOICES = (
+        ('sent', '已发送'),
+        ('failed', '发送失败'),
+    )
+    openid = models.CharField(max_length=255, verbose_name='Openid')
+    mail_type = models.CharField(max_length=32, default='other', choices=MAIL_TYPE_CHOICES, verbose_name='邮件类型')
+    subject = models.CharField(max_length=512, default='', verbose_name='主题')
+    body = models.TextField(blank=True, default='', verbose_name='正文')
+    recipients = models.CharField(max_length=1024, default='', verbose_name='收件人')
+    recipient_name = models.CharField(max_length=255, blank=True, default='', verbose_name='收件人姓名')
+    from_email = models.CharField(max_length=255, blank=True, default='', verbose_name='发件人')
+    status = models.CharField(max_length=16, default='sent', choices=STATUS_CHOICES, verbose_name='状态')
+    error_message = models.CharField(max_length=1024, blank=True, default='', verbose_name='失败原因')
+    related_ids = models.CharField(max_length=512, blank=True, default='', verbose_name='关联借用单ID')
+    create_time = models.DateTimeField(auto_now_add=True, verbose_name='发送时间')
+
+    class Meta:
+        db_table = 'lab_email_sent_log'
+        verbose_name = 'Email Sent Log'
+        ordering = ['-id']
+        indexes = [
+            models.Index(fields=['openid', 'create_time'], name='lab_email_s_openid_7a1c0d_idx'),
+            models.Index(fields=['openid', 'mail_type'], name='lab_email_s_openid_3f8e2a_idx'),
+        ]
 
 
 class OperationLogModel(models.Model):
@@ -188,11 +229,15 @@ class SuggestionTodoModel(models.Model):
 
 class ResaleModel(models.Model):
     STATUS_CHOICES = (('pending', '待审批'), ('approved', '已通过'), ('rejected', '已驳回'))
+    SOURCE_STOCK = 'stock'
+    SOURCE_BORROW = 'borrow'
     material_id = models.IntegerField(verbose_name='物料ID')
     borrow_id = models.IntegerField(default=0, verbose_name='借用单ID')
     applicant_staff_id = models.IntegerField(default=0, verbose_name='申请人员工ID')
     applicant_name = models.CharField(max_length=255, default='')
+    customer_name = models.CharField(max_length=255, default='', blank=True, verbose_name='客户名称')
     reason = models.CharField(max_length=512, default='', blank=True)
+    source = models.CharField(max_length=16, default=SOURCE_STOCK, blank=True, verbose_name='来源')
     attachments = models.JSONField(default=list, blank=True)
     status = models.CharField(max_length=16, choices=STATUS_CHOICES, default='pending')
     review_remark = models.CharField(max_length=512, default='', blank=True)

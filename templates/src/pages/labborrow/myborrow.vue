@@ -17,16 +17,9 @@
         <template v-slot:top>
           <q-btn :label="$t('refresh')" icon="refresh" @click="getList" />
           <q-space />
-          <q-btn-toggle
-            v-if="isManager"
-            v-model="mineOnly"
-            toggle-color="primary"
-            :options="[
-              { label: $t('labborrow.mine'), value: true },
-              { label: $t('labborrow.all'), value: false }
-            ]"
-            @input="getList"
-          />
+          <div class="text-caption text-grey">
+            {{ isDetailView ? $t('labborrow.borrow_detail') : $t('labborrow.myborrow') }}
+          </div>
         </template>
         <template v-slot:body="props">
           <q-tr :props="props">
@@ -52,49 +45,60 @@
             <q-td key="deposit_amount" :props="props" class="text-right">{{ props.row.deposit_amount }}</q-td>
             <q-td key="action" :props="props" class="text-center" style="min-width: 220px">
               <q-btn dense flat color="primary" class="q-ma-xs" :label="$t('labborrow.view_detail')" @click="openDetail(props.row)" />
-              <q-btn
-                v-if="['pending_deposit','rejected'].includes(props.row.status)"
-                dense
-                color="primary"
-                class="q-ma-xs"
-                :label="$t('labborrow.submit_deposit')"
-                @click="openDeposit(props.row)"
-              />
-              <q-btn
-                v-if="props.row.status === 'borrowed' && !props.row.is_group"
-                dense
-                color="secondary"
-                class="q-ma-xs"
-                :label="$t('labborrow.request_return')"
-                @click="requestReturn(props.row.primary)"
-              />
-              <q-btn
-                v-if="props.row.status === 'borrowed' && props.row.is_group"
-                dense
-                color="secondary"
-                class="q-ma-xs"
-                :label="$t('labborrow.request_return')"
-                @click="requestReturnGroup(props.row)"
-              />
-              <q-btn
-                v-if="props.row.status === 'borrowed'"
-                dense
-                outline
-                color="primary"
-                class="q-ma-xs"
-                :label="props.row.extend_request_status === 'pending' ? $t('labborrow.extend_pending') : $t('labborrow.extend')"
-                :disable="props.row.extend_request_status === 'pending'"
-                @click="extendDueGroup(props.row)"
-              />
-              <q-btn
-                v-if="['pending_deposit','pending_approve','rejected'].includes(props.row.status)"
-                dense
-                flat
-                color="negative"
-                class="q-ma-xs"
-                :label="$t('labborrow.cancel')"
-                @click="cancelGroup(props.row)"
-              />
+              <template v-if="!isDetailView">
+                <q-btn
+                  v-if="['pending_deposit','rejected'].includes(props.row.status)"
+                  dense
+                  color="primary"
+                  class="q-ma-xs"
+                  :label="$t('labborrow.submit_deposit')"
+                  @click="openDeposit(props.row)"
+                />
+                <q-btn
+                  v-if="props.row.status === 'borrowed' && !props.row.is_group"
+                  dense
+                  color="secondary"
+                  class="q-ma-xs"
+                  :label="$t('labborrow.request_return')"
+                  @click="requestReturn(props.row.primary)"
+                />
+                <q-btn
+                  v-if="props.row.status === 'borrowed' && props.row.is_group"
+                  dense
+                  color="secondary"
+                  class="q-ma-xs"
+                  :label="$t('labborrow.request_return')"
+                  @click="requestReturnGroup(props.row)"
+                />
+                <q-btn
+                  v-if="props.row.status === 'borrowed'"
+                  dense
+                  outline
+                  color="primary"
+                  class="q-ma-xs"
+                  :label="props.row.extend_request_status === 'pending' ? $t('labborrow.extend_pending') : $t('labborrow.extend')"
+                  :disable="props.row.extend_request_status === 'pending'"
+                  @click="extendDueGroup(props.row)"
+                />
+                <q-btn
+                  v-if="props.row.status === 'borrowed'"
+                  dense
+                  outline
+                  color="deep-orange"
+                  class="q-ma-xs"
+                  :label="$t('labborrow.resale')"
+                  @click="openBorrowResale(props.row)"
+                />
+                <q-btn
+                  v-if="['pending_deposit','pending_approve','rejected'].includes(props.row.status)"
+                  dense
+                  flat
+                  color="negative"
+                  class="q-ma-xs"
+                  :label="$t('labborrow.cancel')"
+                  @click="cancelGroup(props.row)"
+                />
+              </template>
             </q-td>
           </q-tr>
         </template>
@@ -146,6 +150,31 @@
       </q-card>
     </q-dialog>
 
+    <q-dialog v-model="resaleDlg" persistent>
+      <q-card style="min-width: 420px; max-width: 560px">
+        <q-card-section class="text-h6">{{ $t('labborrow.resale_from_borrow') }}</q-card-section>
+        <q-card-section class="form-stack q-gutter-sm">
+          <q-select
+            v-if="resaleCandidates.length > 1"
+            dense
+            outlined
+            emit-value
+            map-options
+            v-model="resaleBorrowId"
+            :options="resaleCandidates"
+            :label="$t('labborrow.resale_pick_item')"
+          />
+          <div v-else class="text-caption">{{ resaleCandidates[0] && resaleCandidates[0].label }}</div>
+          <q-input dense outlined v-model="resaleCustomer" :label="$t('labborrow.customer_name')" />
+          <file-attach-input v-model="resaleFiles" :label="$t('labborrow.resale_attachment')" :paste-active="resaleDlg" />
+        </q-card-section>
+        <q-card-actions align="right">
+          <q-btn flat :label="$t('cancel')" v-close-popup />
+          <q-btn color="primary" :label="$t('submit')" :loading="resaleSubmitting" @click="submitBorrowResale" />
+        </q-card-actions>
+      </q-card>
+    </q-dialog>
+
     <q-dialog v-model="depositDlg" persistent>
       <q-card style="min-width: 420px; max-width: 560px">
         <q-card-section>
@@ -183,15 +212,16 @@
 <script>
 import { getauth, postauth, baseurl } from 'boot/axios_request'
 import { LocalStorage, Notify } from 'quasar'
+import FileAttachInput from 'components/FileAttachInput.vue'
 
 export default {
   name: 'LabMyBorrow',
+  components: { FileAttachInput },
   data () {
     return {
       table_list: [],
       loading: false,
       loadError: '',
-      mineOnly: false,
       height: this.$q.screen.height - 280 + 'px',
       pagination: { page: 1, rowsPerPage: 30 },
       depositDlg: false,
@@ -208,6 +238,12 @@ export default {
         deposit_pay_account: '',
         deposit_confirmed: false
       },
+      resaleDlg: false,
+      resaleBorrowId: null,
+      resaleCandidates: [],
+      resaleCustomer: '',
+      resaleFiles: [],
+      resaleSubmitting: false,
       columns: [
         { name: 'product_name', label: this.$t('labborrow.product_name'), field: 'product_label', align: 'left' },
         { name: 'serial_no', label: this.$t('labborrow.serial_no'), field: 'serial_no', align: 'left' },
@@ -224,7 +260,10 @@ export default {
     isManager () {
       const t = LocalStorage.getItem('staff_type') || ''
       return LocalStorage.getItem('auth') === '1' && Boolean(LocalStorage.getItem('openid')) &&
-        (t === 'Master' || t === 'Admin' || t === '总管' || t === '管理员')
+        ['Master', 'Admin', '总管', '管理员', 'system'].includes(t)
+    },
+    isDetailView () {
+      return this.$route.name === 'labborrowdetail'
     },
     displayRows () {
       const groups = {}
@@ -282,14 +321,18 @@ export default {
       }
     },
     statusLabel (s) {
+      // 仅借用详情对管理员展示「未提交押金」；审批页不再展示该状态
+      if (s === 'pending_deposit' && this.isDetailView) {
+        return this.$t('labborrow.admin_pending_deposit')
+      }
       return this.$t('labborrow.borrow_status_' + s) || s
     },
     getList () {
       this.loading = true
       this.loadError = ''
       const params = ['max_page=500']
-      // 管理员默认看全部；普通用户强制我的
-      if (!this.isManager || this.mineOnly) params.push('mine=1')
+      // 我的借用：只看自己；借用详情（管理员/system）：看全部
+      if (!this.isDetailView) params.push('mine=1')
       getauth('labborrow/borrow/?' + params.join('&')).then(res => {
         if (Array.isArray(res)) this.table_list = res
         else if (res && Array.isArray(res.results)) this.table_list = res.results
@@ -297,7 +340,7 @@ export default {
         this.loading = false
       }).catch(error => {
         this.table_list = []
-        this.loadError = (error && (error.detail || error.msg || (error.response && error.response.data && error.response.data.detail))) || '借用记录加载失败，请刷新重试'
+        this.loadError = (error && (error.detail || error.msg || (error.response && error.response.data && error.response.data.detail))) || this.$t('labborrow.load_borrow_failed')
         this.loading = false
       })
     },
@@ -310,7 +353,7 @@ export default {
       this.depositFile = null
       const primary = row.primary || row
       this.screenshotPath = primary.deposit_screenshot || ''
-      this.screenshotUrl = this.screenshotPath ? (baseurl + '/media/' + this.screenshotPath) : ''
+      this.screenshotUrl = this.screenshotPath
       this.ocrHint = this.$t('labborrow.ocr_hint')
       this.depositForm = {
         deposit_payer: primary.deposit_payer || primary.borrower_name,
@@ -422,6 +465,42 @@ export default {
         })
       })
     },
+    openBorrowResale (group) {
+      const items = (group.items || [group.primary || group]).filter(i => i && i.status === 'borrowed')
+      if (!items.length) return
+      this.resaleCandidates = items.map(i => ({
+        label: `${i.product_name} / ${i.serial_no}`,
+        value: i.id,
+        material_id: i.material_id
+      }))
+      this.resaleBorrowId = this.resaleCandidates[0].value
+      this.resaleCustomer = ''
+      this.resaleFiles = []
+      this.resaleDlg = true
+    },
+    submitBorrowResale () {
+      if (!(this.resaleCustomer || '').trim()) {
+        Notify.create({ message: this.$t('labborrow.customer_name_required'), color: 'warning' })
+        return
+      }
+      if (!this.resaleFiles.length) {
+        Notify.create({ message: this.$t('labborrow.resale_attachment_required'), color: 'warning' })
+        return
+      }
+      const fd = new FormData()
+      fd.append('borrow_id', this.resaleBorrowId)
+      fd.append('customer_name', this.resaleCustomer.trim())
+      this.resaleFiles.forEach(f => fd.append('attachments', f))
+      this.resaleSubmitting = true
+      postauth('labborrow/resale/', fd).then(res => {
+        Notify.create({ message: (res && res.detail) || this.$t('labborrow.resale_submitted'), color: 'positive' })
+        this.resaleDlg = false
+        this.resaleSubmitting = false
+        this.getList()
+      }).catch(() => {
+        this.resaleSubmitting = false
+      })
+    },
     cancelGroup (group) {
       const primary = group.primary || (group.items && group.items[0])
       if (!primary) return
@@ -429,6 +508,11 @@ export default {
         Notify.create({ message: (res && res.detail) || this.$t('success'), color: 'positive' })
         this.getList()
       })
+    }
+  },
+  watch: {
+    '$route.name' () {
+      this.getList()
     }
   },
   mounted () {

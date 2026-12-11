@@ -3,7 +3,6 @@ from django.conf import settings
 from django.urls import path, include, re_path
 from django.views.generic.base import TemplateView
 from django.contrib.staticfiles.views import serve
-from django.views.static import serve as static_serve
 from drf_spectacular.views import SpectacularAPIView, SpectacularRedocView, SpectacularSwaggerView
 from . import views
 
@@ -15,7 +14,6 @@ def return_static(request, path, insecure=True, **kwargs):
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('', TemplateView.as_view(template_name='dist/spa/index.html')),
-    path('myip/', views.myip, name='myip'),
     path('asn/', include('asn.urls')),
     path('dn/', include('dn.urls')),
     path('staff/', include('staff.urls')),
@@ -52,7 +50,7 @@ urlpatterns = [
     re_path('^statics/.*$', views.statics, name='statics'),
     re_path('^fonts/.*$', views.fonts, name='fonts'),
     re_path(r'^robots.txt', views.robots, name='robots'),
-    re_path(r'^media/(?P<path>.*)$', static_serve, {'document_root': settings.MEDIA_ROOT}),
+    re_path(r'^media/(?P<path>.*)$', views.media, name='media'),
     re_path(r'^static/(?P<path>.*)$', return_static, name='static')
 ]
 

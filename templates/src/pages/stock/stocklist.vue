@@ -2,7 +2,7 @@
   <div>
     <transition appear enter-active-class="animated fadeIn">
       <q-table
-        class="my-sticky-header-column-table shadow-24"
+        class="my-sticky-header-column-table shadow-24 align-fix-table"
         :data="tableRows"
         row-key="id"
         :loading="loading"
@@ -17,28 +17,16 @@
         <template v-slot:top>
           <q-btn-group push>
             <q-btn :label="$t('refresh')" icon="refresh" @click="load" />
-            <q-btn v-if="isManager" outline color="primary" label="押金比例" icon="percent" @click="openRatio" />
+            <q-btn v-if="isManager" outline color="primary" :label="$t('labborrow.deposit_ratio')" icon="percent" @click="openRatio" />
           </q-btn-group>
           <q-space />
           <q-btn
+            v-if="isAuthenticated"
             color="orange"
             icon="shopping_cart"
             :label="$t('labborrow.cart_count', { count: cart.length })"
             class="q-mr-sm"
             @click="openCart"
-          />
-          <q-select
-            dense
-            outlined
-            clearable
-            emit-value
-            map-options
-            style="min-width: 160px"
-            class="q-mr-sm"
-            v-model="productType"
-            :options="typeOptions"
-            :label="$t('labborrow.product_type')"
-            @input="load"
           />
           <q-input
             dense
@@ -58,103 +46,138 @@
         <template v-slot:body>
           <q-tr>
             <q-td colspan="100%" style="padding: 0; vertical-align: top;">
-              <div v-if="!loading && !filteredGroups.length" class="text-grey q-pa-md">暂无产品数据</div>
+              <div v-if="!loading && !typeTree.length" class="text-grey q-pa-md">暂无产品数据</div>
               <q-list v-else separator>
                 <q-expansion-item
-                  v-for="g in filteredGroups"
-                  :key="g.product_type + '::' + g.product_name"
-                  group="stock-groups"
-                  header-class="bg-grey-2"
+                  v-for="t in typeTree"
+                  :key="'type-' + t.product_type"
+                  group="stock-type-groups"
+                  header-class="bg-blue-1"
                   :default-opened="!!keyword"
                 >
                   <template v-slot:header>
                     <q-item-section>
-                      <q-item-label class="text-subtitle1">{{ g.product_name }}</q-item-label>
-                      <q-item-label caption>
-                        类型：{{ g.product_type }}　面价：{{ formatMoney(g.valuation) }}　
-                        创建：{{ g.create_time || '-' }}　更新：{{ g.update_time || '-' }}
-                      </q-item-label>
+                      <q-item-label class="text-subtitle1 text-weight-medium">{{ t.product_type }}</q-item-label>
+                      <q-item-label caption>类型汇总</q-item-label>
                     </q-item-section>
                     <q-item-section side>
                       <div class="row items-center q-gutter-sm">
-                        <q-badge color="primary">总 {{ g.total_qty }}</q-badge>
-                        <q-badge color="positive">现有 {{ g.onhand_qty }}</q-badge>
-                        <q-badge color="warning">借用 {{ g.borrow_qty }}</q-badge>
-                        <q-badge color="negative">报损 {{ g.damage_qty }}</q-badge>
-                        <q-btn
-                          v-if="isManager"
-                          dense
-                          flat
-                          color="primary"
-                          label="改面价"
-                          @click.stop="openPrice(g)"
-                        />
+                        <q-badge color="primary">总 {{ t.total_qty }}</q-badge>
+                        <q-badge color="positive">现有 {{ t.onhand_qty }}</q-badge>
+                        <q-badge color="warning">借用 {{ t.borrow_qty }}</q-badge>
+                        <q-badge color="negative">报损 {{ t.damage_qty }}</q-badge>
                       </div>
                     </q-item-section>
                   </template>
 
-                  <q-markup-table flat bordered dense>
-                    <thead>
-                      <tr>
-                        <th class="text-left">{{ $t('labborrow.serial_no') }}</th>
-                        <th class="text-right">面价</th>
-                        <th class="text-right">{{ $t('labborrow.deposit_amount') }}</th>
-                        <th class="text-center">{{ $t('labborrow.location') }}</th>
-                        <th class="text-center">{{ $t('labborrow.status') }}</th>
-                        <th class="text-left">创建时间</th>
-                        <th class="text-left">更新时间</th>
-                        <th class="text-center">{{ $t('action') }}</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      <tr v-for="item in g.items" :key="item.id">
-                        <td class="text-left">{{ item.serial_no }}</td>
-                        <td class="text-right">{{ formatMoney(item.valuation) }}</td>
-                        <td class="text-right">{{ formatMoney(item.deposit_amount) }}</td>
-                        <td class="text-center">{{ item.location }}</td>
-                        <td class="text-center">
-                          <q-badge :color="statusColor(item.status)">{{ item.status_label }}</q-badge>
-                        </td>
-                        <td class="text-left">{{ item.create_time }}</td>
-                        <td class="text-left">{{ item.update_time }}</td>
-                        <td class="text-center">
-                          <q-btn
-                            v-if="item.status === 'in_stock' && !isInCart(item.id)"
-                            dense
-                            flat
-                            color="orange"
-                            icon="add_shopping_cart"
-                            @click="addToCart(item)"
-                          />
-                          <q-btn
-                            v-if="item.status === 'in_stock'"
-                            dense
-                            flat
-                            color="primary"
-                            icon="login"
-                            @click="startBorrow([item])"
-                          />
-                          <q-btn dense flat color="primary" :label="$t('labborrow.edit_deposit')" @click="openDeposit(item)" />
-                          <q-btn
-                            v-if="isManager"
-                            dense
-                            flat
-                            color="purple"
-                            icon="view_week"
-                            @click="showBarcode(item)"
-                          />
-                          <q-btn
-                            v-if="isManager"
-                            dense
-                            flat
-                            color="negative"
-                            icon="delete"
-                            @click="removeRow(item)"
-                          />
-                        </td>
-                      </tr>
-                    </tbody>
-                  </q-markup-table>
+                  <q-list separator class="q-ml-md">
+                    <q-expansion-item
+                      v-for="g in t.products"
+                      :key="g.product_type + '::' + g.product_name"
+                      group="stock-name-groups"
+                      header-class="bg-grey-2"
+                      :default-opened="!!keyword"
+                    >
+                      <template v-slot:header>
+                        <q-item-section>
+                          <q-item-label class="text-subtitle2">{{ g.product_name }}</q-item-label>
+                          <q-item-label caption>
+                            面价：{{ formatMoney(g.valuation) }}　创建：{{ g.create_time || '-' }}　更新：{{ g.update_time || '-' }}
+                          </q-item-label>
+                        </q-item-section>
+                        <q-item-section side>
+                          <div class="row items-center q-gutter-sm">
+                            <q-badge color="primary">总 {{ g.total_qty }}</q-badge>
+                            <q-badge color="positive">现有 {{ g.onhand_qty }}</q-badge>
+                            <q-badge color="warning">借用 {{ g.borrow_qty }}</q-badge>
+                            <q-badge color="negative">报损 {{ g.damage_qty }}</q-badge>
+                            <q-btn
+                              v-if="isManager"
+                              dense
+                              flat
+                              color="primary"
+                              label="改面价"
+                              @click.stop="openPrice(g)"
+                            />
+                          </div>
+                        </q-item-section>
+                      </template>
+
+                      <q-markup-table flat bordered dense>
+                        <thead>
+                          <tr>
+                            <th class="text-left">{{ $t('labborrow.serial_no') }}</th>
+                            <th class="text-right">面价</th>
+                            <th class="text-right">{{ $t('labborrow.deposit_amount') }}</th>
+                            <th class="text-center">{{ $t('labborrow.location') }}</th>
+                            <th class="text-center">{{ $t('labborrow.status') }}</th>
+                            <th class="text-left">创建时间</th>
+                            <th class="text-left">更新时间</th>
+                            <th class="text-center">{{ $t('action') }}</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          <tr v-for="item in g.items" :key="item.id">
+                            <td class="text-left">{{ item.serial_no }}</td>
+                            <td class="text-right">{{ formatMoney(item.valuation) }}</td>
+                            <td class="text-right">{{ formatMoney(item.deposit_amount) }}</td>
+                            <td class="text-center">{{ item.location }}</td>
+                            <td class="text-center">
+                              <q-badge :color="statusColor(item.status)">{{ item.status_label }}</q-badge>
+                            </td>
+                            <td class="text-left">{{ item.create_time }}</td>
+                            <td class="text-left">{{ item.update_time }}</td>
+                            <td class="text-center" style="min-width: 220px">
+                              <template v-if="isAuthenticated">
+                                <q-btn
+                                  v-if="item.status === 'in_stock' && !isInCart(item.id)"
+                                  dense
+                                  flat
+                                  color="orange"
+                                  icon="add_shopping_cart"
+                                  @click="addToCart(item)"
+                                />
+                                <q-btn
+                                  v-if="item.status === 'in_stock'"
+                                  dense
+                                  flat
+                                  color="primary"
+                                  :label="$t('labborrow.borrow')"
+                                  @click="startBorrow([item])"
+                                />
+                                <q-btn
+                                  v-if="item.status === 'in_stock'"
+                                  dense
+                                  flat
+                                  color="deep-orange"
+                                  :label="$t('labborrow.resale')"
+                                  @click="openDirectResale(item)"
+                                />
+                                <q-btn dense flat color="primary" :label="$t('labborrow.edit_deposit')" @click="openDeposit(item)" />
+                                <q-btn
+                                  v-if="isManager"
+                                  dense
+                                  flat
+                                  color="purple"
+                                  icon="view_week"
+                                  @click="showBarcode(item)"
+                                />
+                                <q-btn
+                                  v-if="isManager"
+                                  dense
+                                  flat
+                                  color="negative"
+                                  icon="delete"
+                                  @click="removeRow(item)"
+                                />
+                              </template>
+                              <span v-else class="text-grey">{{ $t('labborrow.login_to_borrow') }}</span>
+                            </td>
+                          </tr>
+                        </tbody>
+                      </q-markup-table>
+                    </q-expansion-item>
+                  </q-list>
                 </q-expansion-item>
               </q-list>
             </q-td>
@@ -259,28 +282,28 @@
         <q-card-section class="text-h6">修改一类面价</q-card-section>
         <q-card-section class="form-stack">
           <div class="text-caption">{{ priceGroup.product_type }} / {{ priceGroup.product_name }}</div>
-          <q-input dense outlined stack-label type="number" v-model.number="newPrice" label="面价" />
-          <q-checkbox v-model="priceSyncDeposit" label="按当前押金比例同步该类全部押金" />
+          <q-input dense outlined stack-label type="number" v-model.number="newPrice" :label="$t('labborrow.face_price')" />
+          <q-checkbox v-model="priceSyncDeposit" :label="$t('labborrow.sync_deposit_by_ratio')" />
         </q-card-section>
         <q-card-actions align="right">
-          <q-btn flat label="取消" v-close-popup />
-          <q-btn color="primary" label="保存" @click="savePrice" />
+          <q-btn flat :label="$t('labborrow.cancel')" v-close-popup />
+          <q-btn color="primary" :label="$t('labborrow.save')" @click="savePrice" />
         </q-card-actions>
       </q-card>
     </q-dialog>
 
     <q-dialog v-model="depositDlg">
       <q-card style="min-width: 360px">
-        <q-card-section class="text-h6">按比例修改押金</q-card-section>
+        <q-card-section class="text-h6">{{ $t('labborrow.edit_deposit_ratio') }}</q-card-section>
         <q-card-section class="form-stack">
-          <div class="text-caption">序列号：{{ depositRow.serial_no }}　面价：{{ formatMoney(depositRow.valuation) }}</div>
-          <q-input dense outlined stack-label type="number" v-model.number="depositRatioPercent" label="押金比例(%)" />
-          <q-input dense outlined stack-label type="number" :value="depositPreview" label="押金金额(自动计算)" readonly />
-          <q-input v-if="!isManager" dense outlined stack-label v-model="depositReason" label="申请原因" />
+          <div class="text-caption">{{ $t('labborrow.serial_colon') }}：{{ depositRow.serial_no }}　{{ $t('labborrow.face_price') }}：{{ formatMoney(depositRow.valuation) }}</div>
+          <q-input dense outlined stack-label type="number" v-model.number="depositRatioPercent" :label="$t('labborrow.deposit_ratio_pct')" />
+          <q-input dense outlined stack-label type="number" :value="depositPreview" :label="$t('labborrow.deposit_auto')" readonly />
+          <q-input v-if="!isManager" dense outlined stack-label v-model="depositReason" :label="$t('labborrow.apply_reason')" />
         </q-card-section>
         <q-card-actions align="right">
-          <q-btn flat label="取消" v-close-popup />
-          <q-btn color="primary" :label="isManager ? '保存' : '提交申请'" @click="submitDeposit" />
+          <q-btn flat :label="$t('labborrow.cancel')" v-close-popup />
+          <q-btn color="primary" :label="isManager ? $t('labborrow.save') : $t('labborrow.submit_apply')" @click="submitDeposit" />
         </q-card-actions>
       </q-card>
     </q-dialog>
@@ -293,7 +316,22 @@
         </q-card-section>
         <q-card-actions align="right">
           <q-btn flat :label="$t('close')" v-close-popup />
-          <q-btn v-if="isManager" color="primary" icon="print" label="打印条码" @click="printBarcode" />
+          <q-btn v-if="isManager" color="primary" icon="print" :label="$t('labborrow.print_barcode')" @click="printBarcode" />
+        </q-card-actions>
+      </q-card>
+    </q-dialog>
+
+    <q-dialog v-model="resaleDlg" persistent>
+      <q-card style="min-width: 420px; max-width: 560px">
+        <q-card-section class="text-h6">{{ $t('labborrow.resale_direct') }}</q-card-section>
+        <q-card-section class="form-stack q-gutter-sm">
+          <div class="text-caption">{{ resaleRow.product_name }} / {{ resaleRow.serial_no }}</div>
+          <q-input dense outlined v-model="resaleForm.customer_name" :label="$t('labborrow.customer_name')" />
+          <file-attach-input v-model="resaleFiles" :label="$t('labborrow.resale_attachment')" :paste-active="resaleDlg" />
+        </q-card-section>
+        <q-card-actions align="right">
+          <q-btn flat :label="$t('cancel')" v-close-popup />
+          <q-btn color="primary" :label="$t('submit')" :loading="resaleSubmitting" @click="submitDirectResale" />
         </q-card-actions>
       </q-card>
     </q-dialog>
@@ -301,23 +339,24 @@
 </template>
 
 <script>
-import { getauth, postauth, deleteauth } from 'boot/axios_request'
+import { get, getauth, postauth, deleteauth } from 'boot/axios_request'
 import { LocalStorage, Notify } from 'quasar'
 import BarcodeDisplay from 'components/BarcodeDisplay.vue'
+import FileAttachInput from 'components/FileAttachInput.vue'
 
 const CART_KEY = 'labborrow_cart'
 
 export default {
   name: 'Pagestocklist',
-  components: { BarcodeDisplay },
+  components: { BarcodeDisplay, FileAttachInput },
   data () {
     return {
       loading: false,
       height: this.$q.screen.height - 220 + 'px',
-      productType: '',
       keyword: '',
       types: [],
       groups: [],
+      typeTree: [],
       tableRows: [{ id: 1 }],
       columns: [{ name: 'content', label: '', field: 'content', align: 'left' }],
       ratioDlg: false,
@@ -338,6 +377,11 @@ export default {
       borrowForm: false,
       borrowTargets: [],
       submitting: false,
+      resaleDlg: false,
+      resaleRow: {},
+      resaleFiles: [],
+      resaleSubmitting: false,
+      resaleForm: { customer_name: '' },
       form: {
         borrow_matter: '',
         use_org: '',
@@ -351,12 +395,16 @@ export default {
     }
   },
   computed: {
-    isManager () {
-      const t = LocalStorage.getItem('staff_type') || ''
-      return t === 'Master' || t === 'Admin' || t === '总管' || t === '管理员'
+    isAuthenticated () {
+      return LocalStorage.getItem('auth') === '1' && Boolean(LocalStorage.getItem('openid'))
     },
-    loginName () {
-      return LocalStorage.getItem('login_name') || ''
+    isManager () {
+      if (!this.isAuthenticated) return false
+      const t = LocalStorage.getItem('staff_type') || ''
+      return ['Master', 'Admin', '总管', '管理员', 'system'].includes(t)
+    },
+    displayName () {
+      return LocalStorage.getItem('real_name') || LocalStorage.getItem('login_name') || ''
     },
     loginAliases () {
       const names = [
@@ -373,14 +421,8 @@ export default {
       if (!aliases.length) return false
       return aliases.indexOf(current) === -1
     },
-    typeOptions () {
-      return (this.types || []).map(t => ({ label: t, value: t }))
-    },
     cartDepositTotal () {
       return this.cart.reduce((s, c) => s + Number(c.deposit_amount || 0), 0).toFixed(2)
-    },
-    filteredGroups () {
-      return this.groups
     },
     depositPreview () {
       const v = Number(this.depositRow.valuation || 0)
@@ -470,7 +512,7 @@ export default {
         usage_purpose: '',
         equipment_demand: this.buildEquipmentDemand(items),
         responsible_person: '',
-        borrower_name: this.loginName
+        borrower_name: this.displayName
       }
       this.borrowForm = true
     },
@@ -493,7 +535,7 @@ export default {
         usage_purpose: this.form.usage_purpose,
         equipment_demand: this.form.equipment_demand,
         responsible_person: this.form.responsible_person,
-        borrower_name: this.form.borrower_name || this.loginName
+        borrower_name: this.form.borrower_name || this.displayName
       }
       this.submitting = true
       postauth('labborrow/borrow/', payload).then(res => {
@@ -522,17 +564,61 @@ export default {
     load () {
       this.loading = true
       let url = 'labborrow/material/product_overview/'
-      const params = []
-      if (this.productType) params.push('product_type=' + encodeURIComponent(this.productType))
-      if ((this.keyword || '').trim()) params.push('q=' + encodeURIComponent(this.keyword.trim()))
-      if (params.length) url += '?' + params.join('&')
-      getauth(url).then(res => {
+      if ((this.keyword || '').trim()) {
+        url += '?q=' + encodeURIComponent(this.keyword.trim())
+      }
+      const fetchOverview = this.isAuthenticated ? getauth : get
+      fetchOverview(url).then(res => {
         this.types = res.types || []
         this.groups = res.groups || res.results || []
+        this.typeTree = res.type_tree || []
+        if (!this.typeTree.length && this.groups.length) {
+          const map = {}
+          this.groups.forEach(g => {
+            const t = g.product_type || '未分类'
+            if (!map[t]) map[t] = { product_type: t, total_qty: 0, onhand_qty: 0, borrow_qty: 0, damage_qty: 0, products: [] }
+            map[t].products.push(g)
+            map[t].total_qty += g.total_qty || 0
+            map[t].onhand_qty += g.onhand_qty || 0
+            map[t].borrow_qty += g.borrow_qty || 0
+            map[t].damage_qty += g.damage_qty || 0
+          })
+          this.typeTree = Object.values(map)
+        }
         this.loading = false
       }).catch(() => {
         this.groups = []
+        this.typeTree = []
         this.loading = false
+      })
+    },
+    openDirectResale (item) {
+      this.resaleRow = item
+      this.resaleForm = { customer_name: '' }
+      this.resaleFiles = []
+      this.resaleDlg = true
+    },
+    submitDirectResale () {
+      if (!(this.resaleForm.customer_name || '').trim()) {
+        Notify.create({ message: this.$t('labborrow.customer_name_required'), color: 'warning' })
+        return
+      }
+      if (!this.resaleFiles.length) {
+        Notify.create({ message: this.$t('labborrow.resale_attachment_required'), color: 'warning' })
+        return
+      }
+      const fd = new FormData()
+      fd.append('material_id', this.resaleRow.id)
+      fd.append('customer_name', this.resaleForm.customer_name.trim())
+      this.resaleFiles.forEach(f => fd.append('attachments', f))
+      this.resaleSubmitting = true
+      postauth('labborrow/resale/', fd).then(res => {
+        Notify.create({ message: (res && res.detail) || this.$t('labborrow.resale_submitted'), color: 'positive' })
+        this.resaleDlg = false
+        this.resaleSubmitting = false
+        this.load()
+      }).catch(() => {
+        this.resaleSubmitting = false
       })
     },
     openRatio () {

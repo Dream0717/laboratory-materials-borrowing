@@ -3,10 +3,10 @@
     <transition appear enter-active-class="animated fadeIn">
       <q-table
         class="my-sticky-header-column-table shadow-24 align-fix-table"
-        :data="displayRows"
-        row-key="row_key"
+        :data="filterStatus === 'resale_pending' ? resaleRows : displayRows"
+        :row-key="filterStatus === 'resale_pending' ? 'id' : 'row_key'"
         :loading="loading"
-        :columns="columns"
+        :columns="filterStatus === 'resale_pending' ? resaleColumns : columns"
         :pagination.sync="pagination"
         hide-bottom
         flat
@@ -18,10 +18,26 @@
             <q-btn :label="$t('labborrow.pending_approve')" :outline="filterStatus !== 'pending_approve'" color="primary" @click="setFilter('pending_approve')" />
             <q-btn :label="$t('labborrow.pending_return')" :outline="filterStatus !== 'pending_return'" color="secondary" @click="setFilter('pending_return')" />
             <q-btn :label="$t('labborrow.extend_approve_tab')" :outline="filterStatus !== 'extend_pending'" color="deep-orange" @click="setFilter('extend_pending')" />
+            <q-btn :label="$t('labborrow.resale_admin')" :outline="filterStatus !== 'resale_pending'" color="purple" @click="setFilter('resale_pending')" />
             <q-btn :label="$t('refresh')" icon="refresh" @click="getList" />
           </q-btn-group>
         </template>
-        <template v-slot:body="props">
+        <template v-if="filterStatus === 'resale_pending'" v-slot:body="props">
+          <q-tr :props="props">
+            <q-td key="material_id" :props="props">{{ props.row.material_id }}</q-td>
+            <q-td key="customer_name" :props="props">{{ props.row.customer_name || '-' }}</q-td>
+            <q-td key="applicant_name" :props="props">{{ props.row.applicant_name || '-' }}</q-td>
+            <q-td key="source" :props="props">{{ props.row.source === 'borrow' ? $t('labborrow.resale_from_borrow') : $t('labborrow.resale_direct') }}</q-td>
+            <q-td key="attachments" :props="props">
+              <q-btn v-for="(url, i) in (props.row.attachments || [])" :key="url" dense flat color="primary" :label="`${$t('attachment')} ${i + 1}`" @click="openMedia(url)" />
+            </q-td>
+            <q-td key="action" :props="props" class="text-center">
+              <q-btn dense color="positive" class="q-ma-xs" :label="$t('labborrow.resale_approve')" @click="reviewResale(props.row, 'approve')" />
+              <q-btn dense color="negative" class="q-ma-xs" :label="$t('labborrow.resale_reject')" @click="reviewResale(props.row, 'reject')" />
+            </q-td>
+          </q-tr>
+        </template>
+        <template v-else v-slot:body="props">
           <q-tr :props="props" :class="{ 'bg-orange-1': props.row.borrower_changed }">
             <q-td key="product_name" :props="props">
               <div>{{ props.row.product_label }}</div>
@@ -112,6 +128,7 @@ export default {
   data () {
     return {
       table_list: [],
+      resaleRows: [],
       loading: false,
       filterStatus: 'pending_approve',
       height: this.$q.screen.height - 280 + 'px',
@@ -126,6 +143,14 @@ export default {
         { name: 'status', label: this.$t('labborrow.status'), field: 'status', align: 'center' },
         { name: 'deposit_amount', label: this.$t('labborrow.deposit_amount'), field: 'deposit_amount', align: 'right' },
         { name: 'due_date', label: this.$t('labborrow.use_period'), field: 'due_date', align: 'center' },
+        { name: 'action', label: this.$t('action'), field: 'action', align: 'center' }
+      ],
+      resaleColumns: [
+        { name: 'material_id', label: this.$t('labborrow.material_id'), field: 'material_id', align: 'left' },
+        { name: 'customer_name', label: this.$t('labborrow.customer_name'), field: 'customer_name', align: 'left' },
+        { name: 'applicant_name', label: this.$t('labborrow.borrower'), field: 'applicant_name', align: 'left' },
+        { name: 'source', label: this.$t('labborrow.resale_source'), field: 'source', align: 'center' },
+        { name: 'attachments', label: this.$t('attachment'), field: 'attachments', align: 'center' },
         { name: 'action', label: this.$t('action'), field: 'action', align: 'center' }
       ]
     }
@@ -200,12 +225,30 @@ export default {
       this.filterStatus = s
       this.getList()
     },
+    openMedia (url) {
+      if (!url) return
+      const full = url.startsWith('http') ? url : (baseurl + url)
+      openURL(full)
+    },
     getList () {
       this.loading = true
+      if (this.filterStatus === 'resale_pending') {
+        getauth('labborrow/resale/').then(res => {
+          this.resaleRows = (res.results || []).filter(r => r.status === 'pending')
+          this.loading = false
+        }).catch(() => { this.loading = false })
+        return
+      }
       getauth('labborrow/borrow/?status=' + this.filterStatus + '&max_page=500').then(res => {
         this.table_list = res.results || res || []
         this.loading = false
       }).catch(() => { this.loading = false })
+    },
+    reviewResale (row, action) {
+      postauth('labborrow/resale/' + row.id + '/action/', { action }).then(() => {
+        Notify.create({ message: this.$t('labborrow.resale_reviewed'), color: 'positive' })
+        this.getList()
+      })
     },
     preview (row) {
       const shot = row.deposit_screenshot || (row.primary && row.primary.deposit_screenshot)
@@ -239,7 +282,7 @@ export default {
         // 逐件确认归还（金额按单件）
         Promise.all(items.map(i => postauth('labborrow/borrow/' + i.id + '/confirm_return/', {
           refund_amount: i.deposit_amount,
-          return_remark: '验收通过'
+          return_remark: this.$t('labborrow.return_pass_remark')
         }))).then(() => {
           Notify.create({ message: this.$t('success'), color: 'positive' })
           this.getList()
@@ -250,8 +293,8 @@ export default {
       const targets = (row.items || [row.primary || row]).filter(item => item && item.extend_request_status === 'pending')
       if (!targets.length) return
       this.$q.dialog({
-        title: action === 'approve' ? '同意延期' : '驳回延期',
-        prompt: { model: '', type: 'text', label: '审批备注' },
+        title: action === 'approve' ? this.$t('labborrow.extend_agree') : this.$t('labborrow.extend_reject'),
+        prompt: { model: '', type: 'text', label: this.$t('labborrow.approve_note') },
         cancel: true
       }).onOk(remark => {
         Promise.all(targets.map(item => postauth('labborrow/borrow/' + item.id + '/extend/action/', { action, remark }))).then(() => {

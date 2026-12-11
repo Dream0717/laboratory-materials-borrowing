@@ -108,7 +108,16 @@ def upload_pending_logs():
             raw = resp.read().decode('utf-8')
             data = json.loads(raw) if raw else {}
     except Exception as exc:
-        return {'ok': False, 'detail': str(exc), 'count': 0}
+        detail = str(exc)
+        try:
+            # urllib HTTPError 带响应体，便于定位 token/权限问题
+            import urllib.error
+            if isinstance(exc, urllib.error.HTTPError):
+                body = exc.read().decode('utf-8', errors='ignore')
+                detail = f'HTTP {exc.code}: {body[:500] or exc.reason}'
+        except Exception:
+            pass
+        return {'ok': False, 'detail': detail, 'count': 0}
 
     OperationLogModel.objects.filter(id__in=ids).update(synced=True)
     now = timezone.now()

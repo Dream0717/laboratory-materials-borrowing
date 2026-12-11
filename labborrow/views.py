@@ -1,9 +1,13 @@
 import os
+import mimetypes
 import uuid
+from urllib.parse import quote
 from datetime import datetime, timedelta
 from decimal import Decimal
 
 from django.conf import settings
+from django.core.exceptions import SuspiciousFileOperation
+from django.core.signing import BadSignature
 from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
@@ -13,13 +17,15 @@ from rest_framework.exceptions import APIException
 from rest_framework.filters import OrderingFilter
 from rest_framework.response import Response
 from rest_framework.views import APIView
-from django.http import FileResponse
+from django.http import FileResponse, Http404
+from django.utils._os import safe_join
 from django_filters.rest_framework import DjangoFilterBackend
 
 from utils.page import MyPageNumberPagination
 from .filter import MaterialFilter, BorrowFilter
 from .models import MaterialModel, BorrowModel, SuggestionTodoModel, ResaleModel
 from .serializers import MaterialSerializer, BorrowSerializer, ResaleSerializer
+from .private_files import decode_private_file_token, private_file_url
 
 
 def build_barcode(product_type, product_name, serial_no):
@@ -115,6 +121,36 @@ def operator_name(request):
         pass
     name = getattr(request.auth, 'name', None) or getattr(request.auth, 'username', None)
     return str(name or '').strip() or 'unknown'
+
+
+def operator_display_name(request):
+    """对外展示用姓名：优先注册真实姓名，其次账号。"""
+    try:
+        from staff.apply_views import actor_staff
+        actor = actor_staff(request)
+        if actor:
+            return (actor.real_name or actor.staff_name or '').strip() or 'unknown'
+    except Exception:
+        pass
+    return operator_name(request)
+
+
+def resolve_staff_display_name(openid, staff_id=None, fallback_name=''):
+    """按员工ID/账号解析展示姓名（真实姓名优先）。"""
+    try:
+        from staff.models import ListModel
+        staff = None
+        if staff_id:
+            staff = ListModel.objects.filter(id=staff_id, openid=openid, is_delete=False).first()
+        if not staff and fallback_name:
+            staff = ListModel.objects.filter(
+                openid=openid, staff_name=fallback_name, is_delete=False
+            ).first()
+        if staff:
+            return (staff.real_name or staff.staff_name or fallback_name or '').strip()
+    except Exception:
+        pass
+    return (fallback_name or '').strip()
 
 
 def operator_aliases(request):
@@ -346,10 +382,32 @@ class MaterialViewSet(viewsets.ModelViewSet):
             'in_stock': '在实验室',
             'pending_borrow': '被借用',
             'borrowed': '被借用',
+            'pending_resale': '转销审批中',
+            'resold': '已转销',
             'maintenance': '报损/维修',
         }
+        # 当前有效借用单：物料ID → {name, status}；展示优先真实姓名
+        borrow_info_map = {}
+        is_mgr = request_is_manager(request)
+        active_borrows = BorrowModel.objects.filter(
+            openid=openid, is_delete=False,
+            status__in=('borrowed', 'pending_return', 'pending_approve', 'pending_deposit'),
+        ).values_list('borrower_name', 'material_id', 'status', 'borrower_staff_id')
+        staff_name_cache = {}
+        for bname, mid, bstatus, staff_id in active_borrows:
+            if mid and mid not in borrow_info_map:
+                cache_key = staff_id or bname or ''
+                if cache_key not in staff_name_cache:
+                    staff_name_cache[cache_key] = resolve_staff_display_name(
+                        openid, staff_id=staff_id, fallback_name=bname or ''
+                    )
+                borrow_info_map[mid] = {
+                    'name': staff_name_cache[cache_key] or (bname or ''),
+                    'status': bstatus,
+                }
+
         groups_map = {}
-        show_barcode = request_is_manager(request)
+        show_barcode = is_mgr
         for m in qs.order_by('product_type', 'product_name', 'serial_no'):
             key = (m.product_type, m.product_name)
             if key not in groups_map:
@@ -371,12 +429,30 @@ class MaterialViewSet(viewsets.ModelViewSet):
                 g['onhand_qty'] += 1
             elif m.status == 'maintenance':
                 g['damage_qty'] += 1
-            elif m.status in ('borrowed', 'pending_borrow'):
+            elif m.status in ('borrowed', 'pending_borrow', 'pending_resale'):
                 g['borrow_qty'] += 1
             if m.create_time and (not g['create_time'] or m.create_time < g['create_time']):
                 g['create_time'] = m.create_time
             if m.update_time and (not g['update_time'] or m.update_time > g['update_time']):
                 g['update_time'] = m.update_time
+            info = borrow_info_map.get(m.id) or {}
+            borrower_name = info.get('name', '') if m.status in ('borrowed', 'pending_borrow', 'pending_return') else ''
+            borrow_status = info.get('status', '')
+            label = status_label.get(m.status, m.status)
+            if is_mgr and borrow_status:
+                # 管理员侧按借用单真实状态展示，区分未交押金/待审批/已借出
+                bname = info.get('name') or '-'
+                borrower_name = info.get('name', '')
+                if borrow_status == 'pending_deposit':
+                    label = f'未提交押金（{bname}）'
+                elif borrow_status == 'pending_approve':
+                    label = f'待审批（{bname}）'
+                elif borrow_status == 'pending_return':
+                    label = f'待验收归还（{bname}）'
+                elif borrow_status == 'borrowed':
+                    label = f'被{bname}借用'
+            elif borrower_name and m.status in ('borrowed', 'pending_borrow', 'pending_return'):
+                label = f'被{borrower_name}借用'
             g['items'].append({
                 'id': m.id,
                 'product_type': m.product_type,
@@ -386,7 +462,9 @@ class MaterialViewSet(viewsets.ModelViewSet):
                 'valuation': float(m.valuation or 0),
                 'deposit_amount': float(m.deposit_amount or 0),
                 'status': m.status,
-                'status_label': status_label.get(m.status, m.status),
+                'borrow_status': borrow_status,
+                'status_label': label,
+                'borrower_name': borrower_name,
                 'location': m.location,
                 'create_time': m.create_time.strftime('%Y-%m-%d %H:%M:%S') if m.create_time else '',
                 'update_time': m.update_time.strftime('%Y-%m-%d %H:%M:%S') if m.update_time else '',
@@ -398,9 +476,30 @@ class MaterialViewSet(viewsets.ModelViewSet):
             g['update_time'] = g['update_time'].strftime('%Y-%m-%d %H:%M:%S') if g['update_time'] else ''
             groups.append(g)
 
+        # 类型 → 名称 → 明细 三层结构
+        type_map = {}
+        for g in groups:
+            t = g['product_type'] or '未分类'
+            type_map.setdefault(t, {
+                'product_type': t,
+                'total_qty': 0,
+                'onhand_qty': 0,
+                'borrow_qty': 0,
+                'damage_qty': 0,
+                'products': [],
+            })
+            node = type_map[t]
+            node['total_qty'] += g['total_qty']
+            node['onhand_qty'] += g['onhand_qty']
+            node['borrow_qty'] += g['borrow_qty']
+            node['damage_qty'] += g['damage_qty']
+            node['products'].append(g)
+        type_tree = sorted(type_map.values(), key=lambda x: x['product_type'])
+
         return Response({
             'types': types,
             'product_type': product_type,
+            'type_tree': type_tree,
             'groups': groups,
             'count': len(groups),
             'results': groups,
@@ -545,8 +644,14 @@ class BorrowViewSet(viewsets.ModelViewSet):
         if not responsible_person:
             raise APIException({'detail': '请填写责任人'})
         login_name = operator_name(request)
-        aliases = {a.lower() for a in (operator_aliases(request) or {login_name}) if a}
-        borrower = str(request.data.get('borrower_name') or login_name).strip() or login_name
+        display_name = operator_display_name(request)
+        aliases = {a.lower() for a in (operator_aliases(request) or {login_name, display_name}) if a}
+        raw_borrower = str(request.data.get('borrower_name') or '').strip()
+        # 默认写入真实姓名；若前端仍传账号则转为展示名
+        if not raw_borrower or raw_borrower.lower() == login_name.lower():
+            borrower = display_name
+        else:
+            borrower = raw_borrower
         borrower_changed = borrower.lower() not in aliases
         return {
             'due_date': due_date,
@@ -914,7 +1019,7 @@ class ResaleView(APIView):
     """物料转销申请、管理员审批。"""
     def _row(self, obj):
         data = ResaleSerializer(obj).data
-        data['attachments'] = [f'/media/{p}' for p in (obj.attachments or [])]
+        data['attachments'] = [private_file_url(obj.openid, p) for p in (obj.attachments or [])]
         data['attachment_names'] = [p.rsplit('/', 1)[-1] for p in (obj.attachments or [])]
         return data
 
@@ -946,30 +1051,47 @@ class ResaleView(APIView):
                 raise APIException({'detail': '不能为其他员工的借用单申请转销'})
         elif material.status != 'in_stock':
             raise APIException({'detail': '只有在库物料可以直接申请转销'})
+        customer_name = str(request.data.get('customer_name') or '').strip()
+        if not customer_name:
+            raise APIException({'detail': '请填写客户名称'})
         files = request.FILES.getlist('attachments') or request.FILES.getlist('attachment')
         if not files:
             raise APIException({'detail': '请上传至少一个转销附件'})
+        if any(f.size > 10 * 1024 * 1024 for f in files):
+            raise APIException({'detail': '单个转销附件不能超过10MB'})
         if sum(f.size for f in files) > 30 * 1024 * 1024:
             raise APIException({'detail': '转销附件总大小不能超过30MB'})
+        extensions = {'.pdf', '.png', '.jpg', '.jpeg', '.webp', '.xls', '.xlsx', '.txt', '.doc', '.docx'}
+        invalid = [os.path.splitext(f.name)[1].lower() for f in files
+                   if os.path.splitext(f.name)[1].lower() not in extensions]
+        if invalid:
+            raise APIException({'detail': f'不支持附件类型：{invalid[0]}'})
         folder = os.path.join(settings.MEDIA_ROOT, request.auth.openid, 'resale')
         os.makedirs(folder, exist_ok=True)
         paths = []
         for f in files:
             ext = os.path.splitext(f.name)[1].lower()
-            if ext not in ('.pdf', '.png', '.jpg', '.jpeg', '.webp', '.xls', '.xlsx', '.txt', '.doc', '.docx'):
-                raise APIException({'detail': f'不支持附件类型：{ext}'})
             name = f'{datetime.now().strftime("%Y%m%d%H%M%S")}_{uuid.uuid4().hex[:8]}{ext}'
             path = os.path.join(folder, name)
             with open(path, 'wb+') as dest:
                 for chunk in f.chunks():
                     dest.write(chunk)
             paths.append(f'{request.auth.openid}/resale/{name}')
-        obj = ResaleModel.objects.create(material_id=material.id, borrow_id=borrow.id if borrow else 0,
-            applicant_staff_id=actor.id, applicant_name=actor.real_name or actor.staff_name,
-            reason=str(request.data.get('reason') or ''), attachments=paths, openid=request.auth.openid)
+        source = ResaleModel.SOURCE_BORROW if borrow else ResaleModel.SOURCE_STOCK
+        obj = ResaleModel.objects.create(
+            material_id=material.id,
+            borrow_id=borrow.id if borrow else 0,
+            applicant_staff_id=actor.id,
+            applicant_name=actor.real_name or actor.staff_name,
+            customer_name=customer_name,
+            reason=str(request.data.get('reason') or ''),
+            source=source,
+            attachments=paths,
+            openid=request.auth.openid,
+        )
         material.status = 'pending_resale'
         material.save(update_fields=['status', 'update_time'])
-        return Response({'detail': '转销申请已提交', **self._row(obj)}, status=200)
+        return Response({'detail': '转销申请已提交', 'ok': True, **self._row(obj)}, status=200)
 
 
 class ResaleActionView(APIView):
@@ -990,6 +1112,54 @@ class ResaleActionView(APIView):
         if obj.status == 'approved' and obj.borrow_id:
             BorrowModel.objects.filter(id=obj.borrow_id).update(status='converted_to_resale')
         return Response({'detail': '转销审批已处理', 'result': ResaleSerializer(obj).data})
+
+
+class PrivateMediaView(APIView):
+    """Serve tenant attachments through short-lived signed URLs."""
+    authentication_classes = []
+    permission_classes = []
+    throttle_classes = []
+
+    def get(self, request, *args, **kwargs):
+        token = request.query_params.get('token') or ''
+        try:
+            payload = decode_private_file_token(token)
+            openid = str(payload['openid'])
+            relative_path = str(payload['path'])
+        except (BadSignature, KeyError, TypeError, ValueError):
+            raise Http404
+
+        if '\\' in relative_path:
+            raise Http404
+        parts = relative_path.split('/')
+        is_tenant_file = (
+            len(parts) == 3
+            and parts[0] == openid
+            and parts[1] in ('resale', 'lab_deposit')
+        )
+        is_todo_attachment = (
+            len(parts) == 4
+            and parts[0] == 'todo_attachments'
+            and all(part not in ('', '.', '..') for part in parts)
+        )
+        if not (is_tenant_file or is_todo_attachment):
+            raise Http404
+
+        try:
+            full_path = safe_join(settings.MEDIA_ROOT, relative_path)
+        except SuspiciousFileOperation:
+            raise Http404
+        if not os.path.isfile(full_path):
+            raise Http404
+
+        content_type = mimetypes.guess_type(full_path)[0] or 'application/octet-stream'
+        response = FileResponse(open(full_path, 'rb'), content_type=content_type)
+        inline = content_type.startswith('image/') or content_type == 'application/pdf' or content_type == 'text/plain'
+        filename = os.path.basename(full_path)
+        disposition = 'inline' if inline else "attachment; filename*=UTF-8''" + quote(filename, safe='')
+        response['Content-Disposition'] = disposition
+        response['X-Content-Type-Options'] = 'nosniff'
+        return response
 
 
 class PaymentCodeView(APIView):
@@ -1031,7 +1201,7 @@ class DepositUploadView(APIView):
         }
         return Response({
             'path': rel,
-            'url': f'/media/{rel}',
+            'url': private_file_url(openid, rel),
             'ocr': ocr,
         }, status=200)
 
@@ -1043,31 +1213,19 @@ class ProfileView(APIView):
         actor = actor_staff(request)
         staff_id = actor.id if actor else int(request.META.get('HTTP_OPERATOR') or 0)
         name = (actor.real_name or actor.staff_name) if actor else (getattr(request.auth, 'name', '') or '')
-        materials = MaterialModel.objects.filter(openid=openid, is_delete=False)
-        material_total = materials.count()
-        in_stock = materials.filter(status='in_stock').count()
-        borrowed = materials.filter(status='borrowed').count()
         my_borrowed = BorrowModel.objects.filter(
             openid=openid, is_delete=False, borrower_staff_id=staff_id, status='borrowed'
         ).count()
         pending_approve = BorrowModel.objects.filter(openid=openid, is_delete=False, status='pending_approve').count()
         overdue = BorrowModel.objects.filter(
-            openid=openid, is_delete=False, status='borrowed', due_date__lt=timezone.now().date()
+            openid=openid, is_delete=False, borrower_staff_id=staff_id, status='borrowed',
+            due_date__lt=timezone.now().date()
         ).count()
         return Response({
             'name': name,
             'openid': openid,
             'staff_id': staff_id,
             'email': actor.email if actor else '',
-            'materials': [{
-                'id': item.id,
-                'product_type': item.product_type,
-                'product_name': item.product_name,
-                'serial_no': item.serial_no,
-                'barcode': item.barcode,
-                'status': item.status,
-                'location': item.location,
-            } for item in materials.order_by('-id')[:100]],
             'my_borrows': [{
                 'id': borrow.id,
                 'product_name': borrow.product_name,
@@ -1077,14 +1235,8 @@ class ProfileView(APIView):
             } for borrow in BorrowModel.objects.filter(
                 openid=openid, is_delete=False, borrower_staff_id=staff_id
             ).order_by('-id')[:100]],
-            'stats': {
-                'material_total': material_total,
-                'in_stock': in_stock,
-                'borrowed': borrowed,
-                'my_borrowed': my_borrowed,
-                'pending_approve': pending_approve,
-                'overdue': overdue,
-            }
+            # 个人中心不再返回库存统计卡片数据
+            'stats': {},
         }, status=200)
 
 
@@ -1352,7 +1504,7 @@ class SuggestionView(APIView):
         rows = [{
             'id': o.id,
             'content': o.content,
-            'attachment': o.attachment.url if o.attachment else '',
+            'attachment': private_file_url(o.openid, o.attachment.name) if o.attachment else '',
             'attachment_name': o.attachment.name.rsplit('/', 1)[-1] if o.attachment else '',
             'status': o.status,
             'status_label': '已办理' if o.status == SuggestionTodoModel.STATUS_DONE else '待办',
@@ -1381,7 +1533,8 @@ class SuggestionView(APIView):
             submitter_staff_id=actor.id,
             attachment=attachment,
         )
-        return Response({'detail': '建议已提交', 'id': obj.id, 'attachment': obj.attachment.url if obj.attachment else ''}, status=200)
+        attachment_url = private_file_url(obj.openid, obj.attachment.name) if obj.attachment else ''
+        return Response({'detail': '建议已提交', 'id': obj.id, 'attachment': attachment_url}, status=200)
 
 
 class TodoView(APIView):
@@ -1401,7 +1554,7 @@ class TodoView(APIView):
         rows = [{
             'id': o.id,
             'content': o.content,
-            'attachment': o.attachment.url if o.attachment else '',
+            'attachment': private_file_url(o.openid, o.attachment.name) if o.attachment else '',
             'attachment_name': o.attachment.name.rsplit('/', 1)[-1] if o.attachment else '',
             'submitter_name': o.submitter_name,
             'status': o.status,
@@ -1440,3 +1593,248 @@ class TodoCompleteView(APIView):
         if not updated:
             return Response({'detail': '该代办已办理完毕', 'id': obj.id}, status=200)
         return Response({'detail': '已办理完毕', 'id': obj.id}, status=200)
+
+
+def _count_borrow_applications(qs):
+    """同一申请组（多设备）计为 1 条；无组号的单条各计 1。"""
+    from django.db.models import Q
+    grouped = (
+        qs.exclude(Q(apply_group_id='') | Q(apply_group_id__isnull=True))
+        .values('apply_group_id')
+        .distinct()
+        .count()
+    )
+    singles = qs.filter(Q(apply_group_id='') | Q(apply_group_id__isnull=True)).count()
+    return grouped + singles
+
+
+class NotifyCountsView(APIView):
+    """导航角标：待审批/待验收/延期/代办/注册/转销。"""
+    def get(self, request, *args, **kwargs):
+        from staff.apply_views import actor_staff
+        from staff.roles import is_manager_role
+        from staff.apply_models import RegisterApplyModel
+        from .models import SuggestionTodoModel, ResaleModel, DepositApplyModel
+        openid = request.auth.openid
+        actor = actor_staff(request)
+        manager = bool(actor and is_manager_role(actor.staff_type))
+        data = {
+            'pending_deposit': 0,
+            'pending_approve': 0,
+            'pending_return': 0,
+            'extend_pending': 0,
+            'todo_pending': 0,
+            'register_pending': 0,
+            'resale_pending': 0,
+            'deposit_apply_pending': 0,
+        }
+        if manager:
+            data['pending_deposit'] = _count_borrow_applications(BorrowModel.objects.filter(
+                openid=openid, is_delete=False, status='pending_deposit'
+            ))
+            data['pending_approve'] = _count_borrow_applications(BorrowModel.objects.filter(
+                openid=openid, is_delete=False, status='pending_approve'
+            ))
+            data['pending_return'] = _count_borrow_applications(BorrowModel.objects.filter(
+                openid=openid, is_delete=False, status='pending_return'
+            ))
+            data['extend_pending'] = _count_borrow_applications(BorrowModel.objects.filter(
+                openid=openid, is_delete=False, status='borrowed', extend_request_status='pending'
+            ))
+            data['todo_pending'] = SuggestionTodoModel.objects.filter(
+                openid=openid, is_delete=False, status=SuggestionTodoModel.STATUS_PENDING
+            ).count()
+            data['resale_pending'] = ResaleModel.objects.filter(
+                openid=openid, is_delete=False, status='pending'
+            ).count()
+            data['deposit_apply_pending'] = DepositApplyModel.objects.filter(
+                openid=openid, is_delete=False, status='pending'
+            ).count()
+            data['register_pending'] = RegisterApplyModel.objects.filter(
+                openid=openid, is_delete=False, status=RegisterApplyModel.STATUS_PENDING
+            ).count()
+            try:
+                from staff.apply_models import RenameApplyModel
+                data['register_pending'] += RenameApplyModel.objects.filter(
+                    openid=openid, is_delete=False, status=RenameApplyModel.STATUS_PENDING
+                ).count()
+            except Exception:
+                pass
+        return Response(data, status=200)
+
+
+class EmailSettingsView(APIView):
+    """system：查看/保存 SMTP 发件配置，并向指定收件人发送测试邮件。"""
+
+    def _require_system(self, request):
+        from staff.apply_views import actor_staff
+        from staff.roles import normalize_role, MASTER
+        actor = actor_staff(request)
+        if not actor or normalize_role(actor.staff_type) != MASTER:
+            raise APIException({'detail': '仅 system 可管理邮箱系统'})
+        return actor
+
+    def _recipients(self, openid, exclude_id=None):
+        from staff.models import ListModel
+        qs = ListModel.objects.filter(openid=openid, is_delete=False).order_by('real_name', 'staff_name')
+        if exclude_id:
+            qs = qs.exclude(id=exclude_id)
+        rows = []
+        for s in qs:
+            mail = (s.email or '').strip()
+            if not mail:
+                continue
+            display = (s.real_name or s.staff_name or '').strip() or s.staff_name
+            rows.append({
+                'label': '%s <%s>' % (display, mail),
+                'value': mail,
+                'staff_name': s.staff_name,
+                'real_name': s.real_name or '',
+                'email': mail,
+            })
+        return rows
+
+    def get(self, request, *args, **kwargs):
+        from .mail_util import get_smtp_config
+        actor = self._require_system(request)
+        cfg = get_smtp_config(actor.openid)
+        missing = []
+        if not cfg['email_host_user']:
+            missing.append('发件账号（邮箱地址）')
+        if not cfg['email_host_password']:
+            missing.append('发件授权码（不是登录密码）')
+        return Response({
+            'configured': cfg['configured'],
+            'email_host': cfg['email_host'],
+            'email_port': cfg['email_port'],
+            'email_use_ssl': cfg['email_use_ssl'],
+            'email_host_user': cfg['email_host_user'],
+            'default_from_email': cfg['email_from'],
+            'has_password': bool(cfg['email_host_password']),
+            'source': cfg['source'],
+            'reminder_command': 'manage.py send_due_reminders',
+            'reminder_rule': '到期前3天至应还日提醒即将到期；逾期后每天提醒，最多逾期3天；每天每组最多1次。归还截至应还日当天晚上。',
+            'purpose': 'send_only',
+            'guide': [
+                'SMTP 仅用于系统发信（到期/逾期提醒、测试邮件），不是系统登录账号。',
+                '以 QQ 邮箱为例：邮箱设置 → 账户 → 开启 SMTP → 生成授权码。',
+                '填写：主机 smtp.qq.com、端口 465、SSL 开启、发件账号=邮箱、密码=授权码。',
+                'QQ 可选：账户中勾选「SMTP发信后保存到服务器」，邮件会进入 QQ「已发送」。',
+                '本系统会同步留档所有发出的邮件，仅 system 可在本页「发件留档」查看。',
+            ],
+            'missing': missing,
+            'recipients': self._recipients(actor.openid, exclude_id=actor.id),
+        }, status=200)
+
+    def post(self, request, *args, **kwargs):
+        from .mail_util import encrypt_smtp_password, get_smtp_config, send_smtp_mail
+        from .models import LabSettingsModel
+        actor = self._require_system(request)
+        action = str(request.data.get('action') or 'test').strip().lower()
+
+        if action in ('save', 'save_config'):
+            from .mail_util import normalize_ssl_tls
+            host = str(request.data.get('email_host') or '').strip() or 'smtp.qq.com'
+            try:
+                port = int(request.data.get('email_port') or 465)
+            except Exception:
+                port = 465
+            raw_ssl = request.data.get('email_use_ssl', True)
+            if isinstance(raw_ssl, bool):
+                use_ssl = raw_ssl
+            else:
+                use_ssl = str(raw_ssl).lower() in ('1', 'true', 'yes', 'on')
+            use_ssl, _ = normalize_ssl_tls(port, use_ssl)
+            user = str(request.data.get('email_host_user') or '').strip()
+            password = str(request.data.get('email_host_password') or '').strip()
+            if len(password) > 512:
+                raise APIException({'detail': 'SMTP 授权码长度不能超过512个字符'})
+            email_from = str(request.data.get('email_from') or user).strip()
+            if not user:
+                raise APIException({'detail': '请填写发件账号（邮箱地址）'})
+            obj, _ = LabSettingsModel.objects.get_or_create(openid=actor.openid)
+            obj.email_host = host
+            obj.email_port = port
+            obj.email_use_ssl = use_ssl
+            obj.email_host_user = user
+            if password:
+                obj.email_host_password = encrypt_smtp_password(password)
+            elif not obj.email_host_password:
+                raise APIException({'detail': '请填写发件授权码（邮箱 SMTP 授权码，不是系统登录密码）'})
+            obj.email_from = email_from or user
+            obj.save()
+            cfg = get_smtp_config(actor.openid)
+            return Response({
+                'detail': 'SMTP 配置已保存',
+                'configured': cfg['configured'],
+                'email_host': cfg['email_host'],
+                'email_port': cfg['email_port'],
+                'email_use_ssl': cfg['email_use_ssl'],
+                'email_host_user': cfg['email_host_user'],
+                'default_from_email': cfg['email_from'],
+                'has_password': bool(cfg['email_host_password']),
+            }, status=200)
+
+        to = str(request.data.get('to') or '').strip()
+        if not to:
+            raise APIException({'detail': '请填写测试收件人邮箱'})
+        try:
+            send_smtp_mail(
+                actor.openid,
+                subject='实验室物料借用系统 - 发件测试',
+                message='这是一封发件测试邮件。若对方收到，说明系统 SMTP 发件配置可用。',
+                recipient_list=[to],
+                mail_type='test',
+                recipient_name='',
+            )
+        except Exception as e:
+            raise APIException({'detail': '发送失败：%s' % e})
+        return Response({'detail': '测试邮件已发往 %s' % to}, status=200)
+
+
+class EmailSentLogView(APIView):
+    """system：查看系统发件留档。"""
+
+    def get(self, request, *args, **kwargs):
+        from staff.apply_views import actor_staff
+        from staff.roles import normalize_role, MASTER
+        from .models import EmailSentLogModel
+        actor = actor_staff(request)
+        if not actor or normalize_role(actor.staff_type) != MASTER:
+            raise APIException({'detail': '仅 system 可查看发件留档'})
+        qs = EmailSentLogModel.objects.filter(openid=actor.openid)
+        mail_type = str(request.GET.get('mail_type') or '').strip()
+        if mail_type:
+            qs = qs.filter(mail_type=mail_type)
+        keyword = str(request.GET.get('search') or '').strip()
+        if keyword:
+            qs = qs.filter(
+                Q(subject__icontains=keyword) |
+                Q(recipients__icontains=keyword) |
+                Q(recipient_name__icontains=keyword) |
+                Q(body__icontains=keyword)
+            )
+        try:
+            limit = min(max(int(request.GET.get('limit') or 100), 1), 500)
+        except Exception:
+            limit = 100
+        type_labels = dict(EmailSentLogModel.MAIL_TYPE_CHOICES)
+        status_labels = dict(EmailSentLogModel.STATUS_CHOICES)
+        rows = []
+        for o in qs[:limit]:
+            rows.append({
+                'id': o.id,
+                'mail_type': o.mail_type,
+                'mail_type_label': type_labels.get(o.mail_type, o.mail_type),
+                'subject': o.subject,
+                'body': o.body,
+                'recipients': o.recipients,
+                'recipient_name': o.recipient_name,
+                'from_email': o.from_email,
+                'status': o.status,
+                'status_label': status_labels.get(o.status, o.status),
+                'error_message': o.error_message,
+                'related_ids': o.related_ids,
+                'create_time': o.create_time,
+            })
+        return Response({'count': len(rows), 'results': rows}, status=200)

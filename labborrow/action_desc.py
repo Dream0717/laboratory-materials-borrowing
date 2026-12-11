@@ -159,6 +159,14 @@ def describe_operation(request, status_code=0, response=None):
             detail += f'；申请组：{resp.get("apply_group_id")}'
         return '申请借用物料', detail + suffix
 
+    # /borrow/{id}/extend/action/
+    m = re.search(r'/borrow/(\d+)/extend/action/?$', path)
+    if m and method == 'POST':
+        bid = m.group(1)
+        act = str(body.get('action') or '').lower()
+        title = '同意延期申请' if act in ('approve', 'pass', '通过') else '驳回延期申请'
+        return title, f'借用单 #{bid}；备注：{body.get("remark") or "-"}' + suffix
+
     m = re.search(r'/borrow/(\d+)/([^/]+)/?$', path)
     if m and method == 'POST':
         bid, act = m.group(1), m.group(2)
@@ -188,12 +196,17 @@ def describe_operation(request, status_code=0, response=None):
             ),
             'request_return': ('申请归还物料', f'{base}；序列号确认：{body.get("serial_no") or body.get("barcode") or serial or "-"}'),
             'confirm_return': ('确认归还验收', f'{base}；退还金额：{body.get("refund_amount")}'),
-            'extend': ('延期借用', f'{base}；延期天数：{body.get("days") or 7}'),
-            'cancel': ('取消借用申请', base),
+            'extend': ('提交延期申请', f'{base}；延期天数：{body.get("days") or "-"}'),
+            'cancel': ('取消借用申请', f'{base}；同组取消：{order.get("count") or 1}'),
         }
         if act in mapping:
             title, detail = mapping[act]
             return title, detail + suffix
+
+    if path.rstrip('/').endswith('/resale') and method == 'POST':
+        return '提交转销申请', f'物料ID：{body.get("material_id") or "-"}；借用单：{body.get("borrow_id") or "-"}' + suffix
+    if '/resale/' in path and path.rstrip('/').endswith('/action') and method == 'POST':
+        return '审批转销申请', f'结果：{body.get("action") or "-"}' + suffix
 
     # 押金/设置
     if '/deposit/apply' in path and method == 'POST' and '/action' not in path:

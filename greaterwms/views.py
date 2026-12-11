@@ -1,15 +1,34 @@
-from django.http import StreamingHttpResponse, JsonResponse
+from django.http import StreamingHttpResponse
 from django.conf import settings
+from django.core.exceptions import SuspiciousFileOperation
+from django.http import Http404
 from wsgiref.util import FileWrapper
-from rest_framework.exceptions import APIException
 import mimetypes, os
+from django.views.static import serve as static_serve
+
+
+def _serve_spa_asset(request, asset_path):
+    """Serve SPA assets through Django's path-safe static file handler."""
+    root = os.path.join(settings.BASE_DIR, 'templates', 'dist', 'spa')
+    try:
+        return static_serve(request, asset_path, document_root=root)
+    except SuspiciousFileOperation as exc:
+        raise Http404 from exc
+
+
+def media(request, path):
+    normalized = path.replace('\\', '/').split('/')
+    private = (
+        (len(normalized) >= 2 and normalized[1] in ('resale', 'lab_deposit'))
+        or normalized[0] == 'todo_attachments'
+    )
+    if private:
+        raise Http404
+    return static_serve(request, path, document_root=settings.MEDIA_ROOT)
+
 
 def robots(request):
-    path = settings.BASE_DIR + request.path_info
-    content_type, encoding = mimetypes.guess_type(path)
-    resp = StreamingHttpResponse(FileWrapper(open(path, 'rb')), content_type=content_type)
-    resp['Cache-Control'] = "max-age=864000000000"
-    return resp
+    return _serve_spa_asset(request, 'robots.txt')
 
 def favicon(request):
     path = str(settings.BASE_DIR) + '/static/img/logo.png'
@@ -19,38 +38,13 @@ def favicon(request):
     return resp
 
 def css(request):
-    path = str(settings.BASE_DIR) + '/templates/dist/spa' + request.path_info
-    content_type, encoding = mimetypes.guess_type(path)
-    resp = StreamingHttpResponse(FileWrapper(open(path, 'rb')), content_type=content_type)
-    resp['Cache-Control'] = "max-age=864000000000"
-    return resp
+    return _serve_spa_asset(request, request.path_info.lstrip('/'))
 
 def js(request):
-    path = str(settings.BASE_DIR) + '/templates/dist/spa' + request.path_info
-    content_type, encoding = mimetypes.guess_type(path)
-    resp = StreamingHttpResponse(FileWrapper(open(path, 'rb')), content_type=content_type)
-    resp['Cache-Control'] = "max-age=864000000000"
-    return resp
+    return _serve_spa_asset(request, request.path_info.lstrip('/'))
 
 def statics(request):
-    path = str(settings.BASE_DIR) + '/templates/dist/spa' + request.path_info
-    content_type, encoding = mimetypes.guess_type(path)
-    resp = StreamingHttpResponse(FileWrapper(open(path, 'rb')), content_type=content_type)
-    resp['Cache-Control'] = "max-age=864000000000"
-    return resp
+    return _serve_spa_asset(request, request.path_info.lstrip('/'))
 
 def fonts(request):
-    path = str(settings.BASE_DIR) + '/templates/dist/spa' + request.path_info
-    content_type, encoding = mimetypes.guess_type(path)
-    resp = StreamingHttpResponse(FileWrapper(open(path, 'rb')), content_type=content_type)
-    resp['Cache-Control'] = "max-age=864000000000"
-    return resp
-
-def myip(request):
-    import socket
-    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-    s.connect(('8.8.8.8', 80))
-    print(s.getsockname()[0])
-    ip = s.getsockname()[0]
-    s.close()
-    return JsonResponse({"ip": ip})
+    return _serve_spa_asset(request, request.path_info.lstrip('/'))

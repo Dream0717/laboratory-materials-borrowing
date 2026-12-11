@@ -78,6 +78,7 @@ export default {
     baseinfo: '基本设置',
     warehouse: '仓库设置',
     staff: '用户管理',
+    email_system: '邮箱系统',
     driver: '司机管理',
     customerdn: '客户订单',
     supplierasn: '供应商订单',
@@ -162,7 +163,7 @@ export default {
     request_return_tip: '请输入序列号确认后提交归还申请',
     extend: '延期',
     extend_ok: '延期成功',
-    cancel: '取消申请',
+    cancel: '取消',
     pending_approve: '待审批',
     pending_return: '待验收',
     pass: '通过',
@@ -179,6 +180,8 @@ export default {
     stat_pending: '待审批',
     stat_overdue: '已逾期',
     borrow_status_pending_deposit: '待提交押金',
+    admin_pending_deposit: '未提交押金',
+    login_to_borrow: '登录后可借用',
     borrow_status_pending_approve: '待审批',
     borrow_status_borrowed: '借用中',
     borrow_status_pending_return: '待验收归还',
@@ -236,11 +239,67 @@ export default {
     ,account_settings: '账号设置'
     ,email_hint: '请填写HikLink外部邮箱'
     ,email: '邮箱'
+    ,no: '否'
+    ,yes: '是'
+    ,email_test: '发送测试邮件'
+    ,email_missing: '仍缺项'
+    ,email_command: '定时命令'
+    ,email_rule: '提醒规则'
+    ,email_sender: '发件账号'
+    ,email_configured: 'SMTP 已配置'
+    ,email_system_tip: 'SMTP 仅用于系统发信（到期提醒/测试邮件）。发件账号是邮箱地址，密码是邮箱授权码，不是本系统登录账号。发出的邮件会在本页留档，仅 system 可查看。'
+    ,email_system: '邮箱提醒系统'
+    ,staff_id: '员工编号'
+    ,openid: '租户标识'
     ,payment_code_alt: '收款码'
     ,extend_processed: '延期审批已处理'
     ,extend_reject: '驳回延期'
     ,extend_agree: '同意延期'
     ,extend_approve_tab: '延期审批'
+    ,confirm_password: '确认密码'
+    ,print_barcode: '打印条码'
+    ,add_serial: '增加序列号'
+    ,serial_n: '序列号 {n}'
+    ,location_lab: '实验室'
+    ,location_virtual: '虚拟库'
+    ,no_materials: '暂无可借物料'
+    ,load_stock_failed: '库存加载失败，请刷新重试'
+    ,load_borrow_failed: '借用记录加载失败，请刷新重试'
+    ,return_pass_remark: '验收通过'
+    ,approve_note: '审批备注'
+    ,deposit_ratio: '押金比例'
+    ,deposit_ratio_pct: '押金比例(%)'
+    ,deposit_auto: '押金金额(自动计算)'
+    ,edit_deposit_ratio: '按比例修改押金'
+    ,face_price: '面价'
+    ,sync_deposit_by_ratio: '按当前押金比例同步该类全部押金'
+    ,save: '保存'
+    ,apply_reason: '申请原因'
+    ,submit_apply: '提交申请'
+    ,serial_colon: '序列号'
+    ,mine_only: '仅看我的'
+    ,resale_status_pending: '待审批'
+    ,resale_status_approved: '已通过'
+    ,resale_status_rejected: '已驳回'
+    ,resale_status_processed: '已处理'
+    ,email_test_tip: '请输入测试收件人邮箱，用于验证系统能否正常发信。'
+    ,email_test_to: '测试收件人邮箱'
+    ,email_test_to_required: '请填写测试收件人邮箱'
+    ,borrow_detail: '借用详情'
+    ,resale_direct: '直接转销'
+    ,resale_from_borrow: '借用转销'
+    ,resale_source: '转销来源'
+    ,resale_pick_item: '选择要转销的设备'
+    ,customer_name: '客户名称'
+    ,customer_name_required: '请填写客户名称'
+    ,resale_attachment_required: '请上传至少一个附件'
+    ,rename_apply: '更改用户名'
+    ,rename_tip: '更改用户名需提交申请，由上级审批通过后生效。邮箱与密码可直接修改。'
+    ,new_username: '新用户名'
+    ,new_username_required: '请填写新用户名'
+    ,submit_rename: '提交改名申请'
+    ,rename_submitted: '改名申请已提交'
+
   },
   contact: '立即沟通',
   sendmessage: '给他发一条消息',
@@ -571,7 +630,7 @@ export default {
       error3: '请输入姓名',
       lock: '锁定',
       unlock: '解锁',
-      role_master: '总管',
+      role_master: 'system',
       role_admin: '管理员',
       role_sales: '销售',
       role_technical: '技术'

@@ -8,7 +8,7 @@ from utils.md5 import Md5
 from .roles import MASTER, normalize_role
 
 
-def ensure_login_user(hiklink, password, openid, developer=False):
+def ensure_login_user(hiklink, password, openid, developer=False, password_is_hashed=False):
     """创建或更新可用于密码登录的 Django 用户 + 资料。"""
     hiklink = str(hiklink or '').strip()
     password = str(password or '').strip()
@@ -17,11 +17,17 @@ def ensure_login_user(hiklink, password, openid, developer=False):
 
     if User.objects.filter(username=hiklink).exists():
         dj = User.objects.get(username=hiklink)
-        dj.set_password(password)
+        if password_is_hashed:
+            dj.password = password
+        else:
+            dj.set_password(password)
         dj.is_active = True
         dj.save()
     else:
-        dj = User.objects.create_user(username=hiklink, password=password)
+        if password_is_hashed:
+            dj = User.objects.create(username=hiklink, password=password)
+        else:
+            dj = User.objects.create_user(username=hiklink, password=password)
 
     profile = Users.objects.filter(user_id=dj.id).first()
     if profile:

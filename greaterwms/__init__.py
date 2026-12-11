@@ -1,10 +1,8 @@
-import mimetypes, os, requests, django
+import mimetypes, os, django
 os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'greaterwms.settings')
-os.environ["DJANGO_ALLOW_ASYNC_UNSAFE"] = "true"
 django.setup()
 from django.conf import settings
 import pandas as pd
-from pathlib import Path
 
 mimetypes.add_type("text/css", ".css", True)
 mimetypes.add_type("text/javascript", ".js", True)

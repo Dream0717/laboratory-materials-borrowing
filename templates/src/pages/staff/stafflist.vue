@@ -210,6 +210,19 @@
             :rules="[val => (val && val.length > 0) || error3]"
             @keyup.enter="newDataSubmit()"
           />
+          <q-input
+            dense
+            outlined
+            square
+            stack-label
+            hide-bottom-space
+            type="email"
+            v-model.trim="newFormData.email"
+            :label="$t('labborrow.email')"
+            :hint="$t('labborrow.email_hint')"
+            :rules="[val => (val && val.length > 0) || '请输入邮箱']"
+            @keyup.enter="newDataSubmit()"
+          />
           <q-select
             dense
             outlined
@@ -271,13 +284,16 @@ import { getauth, postauth, putauth, deleteauth, getfile } from 'boot/axios_requ
 import { date, exportFile, LocalStorage } from 'quasar'
 
 const ROLE_LABEL = {
-  Master: '总管',
+  Master: 'system',
   Admin: '管理员',
   Sales: '销售',
-  Technical: '技术'
+  Technical: '技术',
+  system: 'system',
+  总管: 'system'
 }
 const LABEL_ROLE = {
   总管: 'Master',
+  system: 'Master',
   管理员: 'Admin',
   销售: 'Sales',
   技术: 'Technical'
@@ -288,6 +304,7 @@ const ROLE_RANK = {
   Sales: 1,
   Technical: 1,
   总管: 3,
+  system: 3,
   管理员: 2,
   销售: 1,
   技术: 1
@@ -324,6 +341,7 @@ export default {
       newFormData: {
         staff_name: '',
         real_name: '',
+        email: '',
         staff_type: '',
         password: ''
       },
@@ -375,7 +393,7 @@ export default {
         }))
       }).catch(() => {
         const t = LocalStorage.getItem('staff_type')
-        if (t === 'Master' || t === '总管') {
+        if (t === 'Master' || t === '总管' || t === 'system') {
           _this.staff_type_list = [
             { label: '管理员', value: 'Admin' },
             { label: '销售', value: 'Sales' },
@@ -532,6 +550,14 @@ export default {
         _this.$q.notify({ message: '请输入登录密码', icon: 'close', color: 'negative' })
         return
       }
+      if (!_this.newFormData.email) {
+        _this.$q.notify({ message: '请输入邮箱', icon: 'close', color: 'negative' })
+        return
+      }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(_this.newFormData.email)) {
+        _this.$q.notify({ message: _this.$t('labborrow.email_hint'), icon: 'close', color: 'negative' })
+        return
+      }
       if (staffs.indexOf(_this.newFormData.staff_name) === -1 && _this.newFormData.staff_name.length !== 0 && _this.newFormData.real_name && _this.newFormData.staff_type) {
         _this.newFormData.staff_type = _this.toRoleCode(_this.newFormData.staff_type)
         postauth(_this.pathname, _this.newFormData)
@@ -583,6 +609,7 @@ export default {
       _this.newFormData = {
         staff_name: '',
         real_name: '',
+        email: '',
         staff_type: '',
         password: ''
       }

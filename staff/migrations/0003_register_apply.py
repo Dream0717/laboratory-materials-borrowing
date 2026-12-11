@@ -18,7 +18,7 @@ class Migration(migrations.Migration):
                 ('staff_type', models.CharField(max_length=64, verbose_name='职位')),
                 ('hiklink', models.CharField(max_length=255, verbose_name='HikLink账号')),
                 ('real_name', models.CharField(max_length=255, verbose_name='姓名')),
-                ('password', models.CharField(blank=True, default='', max_length=255, verbose_name='密码明文临时')),
+                ('password', models.CharField(blank=True, default='', max_length=255, verbose_name='注册密码哈希')),
                 ('openid', models.CharField(max_length=255, verbose_name='所属租户openid')),
                 ('status', models.CharField(default='pending', max_length=16, verbose_name='状态')),
                 ('remark', models.CharField(blank=True, default='', max_length=512, verbose_name='审批意见')),

@@ -429,6 +429,11 @@ const routes = [{
       component: () => import('pages/staff/usercenter.vue')
     },
     {
+      path: 'emailsystem',
+      name: 'emailsystem',
+      component: () => import('pages/staff/emailsystem.vue')
+    },
+    {
       path: 'labborrow',
       name: 'labborrow',
       component: () => import('pages/labborrow/labborrow.vue'),
@@ -437,11 +442,17 @@ const routes = [{
         {
           path: 'catalog',
           name: 'labcatalog',
-          component: () => import('pages/labborrow/catalog.vue')
+          // 与登录后库存页统一为同一套类型→名称→明细展示
+          redirect: { name: 'stocklist' }
         },
         {
           path: 'myborrow',
           name: 'labmyborrow',
+          component: () => import('pages/labborrow/myborrow.vue')
+        },
+        {
+          path: 'details',
+          name: 'labborrowdetail',
           component: () => import('pages/labborrow/myborrow.vue')
         },
         {
@@ -452,7 +463,7 @@ const routes = [{
         {
           path: 'resale',
           name: 'labresale',
-          component: () => import('pages/labborrow/resale.vue')
+          redirect: { name: 'labmyborrow' }
         },
         // 兼容旧链接
         {

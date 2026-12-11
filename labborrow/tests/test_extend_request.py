@@ -1,5 +1,6 @@
 from datetime import date, timedelta
 from types import SimpleNamespace
+from unittest.mock import patch
 
 from django.test import TestCase
 from rest_framework.test import APIRequestFactory, force_authenticate
@@ -32,9 +33,7 @@ class ExtendRequestTests(TestCase):
         self.assertEqual(self.borrow.due_date, date.today() + timedelta(days=3))
 
     def test_reminder_command_sends_at_most_one_email_per_borrow_per_day(self):
-        from django.core import mail
         from django.core.management import call_command
-        from django.test import override_settings
 
         self.staff.email = 'borrower@example.com'
         self.staff.save(update_fields=['email'])
@@ -42,9 +41,32 @@ class ExtendRequestTests(TestCase):
         self.borrow.status = 'borrowed'
         self.borrow.save(update_fields=['due_date', 'status'])
 
-        with override_settings(EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend'):
+        with patch('labborrow.management.commands.send_due_reminders.send_smtp_mail', return_value=1) as mocked:
             call_command('send_due_reminders', stdout=None)
             call_command('send_due_reminders', stdout=None)
 
-        self.assertEqual(len(mail.outbox), 1)
-        self.assertEqual(mail.outbox[0].to, ['borrower@example.com'])
+        self.assertEqual(mocked.call_count, 1)
+        kwargs = mocked.call_args.kwargs
+        self.assertEqual(kwargs['recipient_list'], ['borrower@example.com'])
+        self.assertEqual(kwargs['mail_type'], 'due_reminder')
+        self.borrow.refresh_from_db()
+        self.assertEqual(self.borrow.due_reminder_last_sent, date.today())
+
+    def test_overdue_reminder_sent_each_day_within_three_days(self):
+        from django.core.management import call_command
+
+        self.staff.email = 'borrower@example.com'
+        self.staff.save(update_fields=['email'])
+        self.borrow.due_date = date.today() - timedelta(days=2)
+        self.borrow.status = 'borrowed'
+        self.borrow.due_reminder_last_sent = None
+        self.borrow.save(update_fields=['due_date', 'status', 'due_reminder_last_sent'])
+
+        with patch('labborrow.management.commands.send_due_reminders.send_smtp_mail', return_value=1) as mocked:
+            call_command('send_due_reminders', stdout=None)
+
+        self.assertEqual(mocked.call_count, 1)
+        kwargs = mocked.call_args.kwargs
+        self.assertEqual(kwargs['mail_type'], 'overdue_reminder')
+        self.assertIn('已逾期2天', kwargs['message'])
+        self.assertIn('当天晚上到期', kwargs['message'])

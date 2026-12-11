@@ -27,7 +27,7 @@ export default {
   computed: {
     isManager () {
       const t = LocalStorage.getItem('staff_type') || ''
-      return t === 'Master' || t === 'Admin' || t === '总管' || t === '管理员'
+      return ['Master', 'Admin', '总管', '管理员', 'system'].includes(t)
     }
   }
 }

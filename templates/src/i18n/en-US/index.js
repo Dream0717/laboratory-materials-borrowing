@@ -83,6 +83,7 @@ export default {
     baseinfo: 'Base Info',
     warehouse: 'Warehouse',
     staff: 'Staff',
+    email_system: 'Email System',
     driver: 'Driver',
     customerdn: 'Customer DN',
     supplierasn: 'Supplieer ASN',
@@ -184,6 +185,8 @@ export default {
     stat_pending: 'Pending',
     stat_overdue: 'Overdue',
     borrow_status_pending_deposit: 'Pending Deposit',
+    admin_pending_deposit: 'Deposit Not Submitted',
+    login_to_borrow: 'Login to borrow',
     borrow_status_pending_approve: 'Pending Approve',
     borrow_status_borrowed: 'Borrowed',
     borrow_status_pending_return: 'Pending Return',
@@ -241,11 +244,67 @@ export default {
     ,account_settings: 'Account'
     ,email_hint: 'Enter HikLink external email'
     ,email: 'Email'
+    ,no: 'No'
+    ,yes: 'Yes'
+    ,email_test: 'Send test email'
+    ,email_missing: 'Still missing'
+    ,email_command: 'Schedule command'
+    ,email_rule: 'Reminder rule'
+    ,email_sender: 'Sender account'
+    ,email_configured: 'SMTP configured'
+    ,email_system_tip: 'SMTP is send-only for due reminders/tests. Use mailbox address + SMTP auth code, not the system login account. Sent mail is archived here for system role only.'
+    ,email_system: 'Email Reminder System'
+    ,staff_id: 'Staff ID'
+    ,openid: 'Tenant ID'
     ,payment_code_alt: 'Payment QR'
     ,extend_processed: 'Extend request processed'
     ,extend_reject: 'Reject Extend'
     ,extend_agree: 'Approve Extend'
     ,extend_approve_tab: 'Extend Approval'
+    ,confirm_password: 'Confirm password'
+    ,print_barcode: 'Print barcode'
+    ,add_serial: 'Add serial'
+    ,serial_n: 'Serial {n}'
+    ,location_lab: 'Lab'
+    ,location_virtual: 'Virtual warehouse'
+    ,no_materials: 'No materials available'
+    ,load_stock_failed: 'Failed to load stock, please refresh'
+    ,load_borrow_failed: 'Failed to load borrows, please refresh'
+    ,return_pass_remark: 'Return accepted'
+    ,approve_note: 'Approval note'
+    ,deposit_ratio: 'Deposit ratio'
+    ,deposit_ratio_pct: 'Deposit ratio (%)'
+    ,deposit_auto: 'Deposit (auto)'
+    ,edit_deposit_ratio: 'Adjust deposit by ratio'
+    ,face_price: 'List price'
+    ,sync_deposit_by_ratio: 'Sync deposits of this product by current ratio'
+    ,save: 'Save'
+    ,apply_reason: 'Reason'
+    ,submit_apply: 'Submit request'
+    ,serial_colon: 'Serial'
+    ,mine_only: 'Mine only'
+    ,resale_status_pending: 'Pending'
+    ,resale_status_approved: 'Approved'
+    ,resale_status_rejected: 'Rejected'
+    ,resale_status_processed: 'Processed'
+    ,email_test_tip: 'Enter a recipient address to verify outbound sending.'
+    ,email_test_to: 'Test recipient email'
+    ,email_test_to_required: 'Please enter a test recipient email'
+    ,borrow_detail: 'Borrow Details'
+    ,resale_direct: 'Direct Resale'
+    ,resale_from_borrow: 'Resale from Borrow'
+    ,resale_source: 'Resale Source'
+    ,resale_pick_item: 'Select item to resell'
+    ,customer_name: 'Customer Name'
+    ,customer_name_required: 'Please enter customer name'
+    ,resale_attachment_required: 'Please upload at least one attachment'
+    ,rename_apply: 'Change Username'
+    ,rename_tip: 'Username changes require superior approval. Email and password can be updated directly.'
+    ,new_username: 'New username'
+    ,new_username_required: 'Please enter a new username'
+    ,submit_rename: 'Submit rename request'
+    ,rename_submitted: 'Rename request submitted'
+
   },
   contact: 'Contact',
   sendmessage: 'Send A Message',
@@ -576,7 +635,7 @@ export default {
       error3: 'Please Enter Real Name',
       lock: 'lock',
       unlock: 'unlock',
-      role_master: 'Master',
+      role_master: 'system',
       role_admin: 'Admin',
       role_sales: 'Sales',
       role_technical: 'Technical'
