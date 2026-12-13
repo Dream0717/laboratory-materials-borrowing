@@ -113,7 +113,7 @@ TEMPLATES = [
 ]
 
 WSGI_APPLICATION = 'greaterwms.wsgi.application'
-CSRF_COOKIE_SAMESITE = None
+CSRF_COOKIE_SAMESITE = 'Lax'
 CSRF_COOKIE_SECURE = env_bool('CSRF_COOKIE_SECURE', not DEBUG)
 SESSION_COOKIE_SECURE = env_bool('SESSION_COOKIE_SECURE', not DEBUG)
 SECURE_SSL_REDIRECT = env_bool('SECURE_SSL_REDIRECT', False)
@@ -128,7 +128,7 @@ SECURE_REFERRER_POLICY = 'strict-origin-when-cross-origin'
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
+        'NAME': os.environ.get('DJANGO_DB_NAME', str(BASE_DIR / 'db.sqlite3')),
         'OPTIONS': {
             'timeout': 20,
         }
@@ -180,7 +180,9 @@ STATICFILES_DIRS = [
 ]
 
 MEDIA_URL = '/media/'
-MEDIA_ROOT = os.path.join(BASE_DIR, 'media').replace('\\', '/')
+MEDIA_ROOT = os.environ.get(
+    'DJANGO_MEDIA_ROOT', str(BASE_DIR / 'media')
+).replace('\\', '/')
 
 SPECTACULAR_SETTINGS = {
     'TITLE': 'GreaterWMS',

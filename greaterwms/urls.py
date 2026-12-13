@@ -2,6 +2,7 @@ from django.contrib import admin
 from django.conf import settings
 from django.urls import path, include, re_path
 from django.views.generic.base import TemplateView
+from django.views.decorators.csrf import ensure_csrf_cookie
 from django.contrib.staticfiles.views import serve
 from drf_spectacular.views import SpectacularAPIView, SpectacularRedocView, SpectacularSwaggerView
 from . import views
@@ -13,7 +14,7 @@ def return_static(request, path, insecure=True, **kwargs):
 
 urlpatterns = [
     path('admin/', admin.site.urls),
-    path('', TemplateView.as_view(template_name='dist/spa/index.html')),
+    path('', ensure_csrf_cookie(TemplateView.as_view(template_name='dist/spa/index.html'))),
     path('asn/', include('asn.urls')),
     path('dn/', include('dn.urls')),
     path('staff/', include('staff.urls')),

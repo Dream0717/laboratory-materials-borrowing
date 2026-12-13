@@ -4,10 +4,14 @@ import { SessionStorage, LocalStorage, Notify, Loading } from 'quasar'
 import { i18n } from './i18n'
 import Bus from './bus.js'
 
+axios.defaults.xsrfCookieName = 'csrftoken'
+axios.defaults.xsrfHeaderName = 'X-CSRFToken'
+
 function getBaseUrl (name) {
   const xhr = new XMLHttpRequest()
   const okStatus = document.location.protocol === 'file:' ? 0 : 200
-  xhr.open('GET', '../../statics/' + name, false)
+  const configUrl = new URL('statics/' + name, document.location.href)
+  xhr.open('GET', configUrl.pathname + configUrl.search, false)
   xhr.overrideMimeType('text/html; charset=utf-8')
   xhr.send(null)
   return xhr.status === okStatus ? xhr.responseText : null
