@@ -41,7 +41,6 @@ urlpatterns = [
     path('scanner/', include('scanner.urls')),
     path('payment/', include('payment.urls')),
     path('login/', include('userlogin.urls')),
-    path('register/', include('userregister.urls')),
     path('uploadfile/', include('uploadfile.urls')),
     path('labborrow/', include('labborrow.urls')),
     path('api-auth/', include('rest_framework.urls', namespace='rest_framework')),

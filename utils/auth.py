@@ -9,7 +9,7 @@ class Authtication(object):
         public_exact = {
             '/api/docs/', '/api/debug/', '/api/',
             '/staff/public/tenant/', '/staff/apply/',
-            '/login/', '/register/',
+            '/login/',
         }
         if (
             path == '/labborrow/material/product_overview/'
