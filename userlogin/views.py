@@ -2,11 +2,10 @@ from django.http import JsonResponse
 from utils.fbmsg import FBMsg
 from django.contrib import auth
 from django.contrib.auth.models import User
-from django.utils import timezone
 import json
+import secrets
 from userprofile.models import Users
 from staff.models import ListModel as staff
-from utils.md5 import Md5
 
 
 def login(request, *args, **kwargs):
@@ -67,7 +66,7 @@ def login(request, *args, **kwargs):
         return JsonResponse(err_ret)
 
     # 单设备互锁：每次登录刷新会话令牌，旧设备失效
-    session_token = Md5.md5(data['name'] + str(timezone.now()) + str(ip))
+    session_token = secrets.token_urlsafe(32)
     user_detail.t_code = session_token
     user_detail.ip = ip or ''
     user_detail.save(update_fields=['t_code', 'ip', 'update_time'])

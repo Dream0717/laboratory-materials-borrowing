@@ -1,5 +1,7 @@
+import hmac
+
 from userprofile.models import Users
-from rest_framework.exceptions import APIException
+from rest_framework.exceptions import AuthenticationFailed
 
 class Authtication(object):
     def authenticate(self, request):
@@ -40,15 +42,19 @@ class Authtication(object):
                         user = None
                 if not user:
                     user = qs.filter(developer=True).first() or qs.first()
-                # 单设备互锁：写操作校验 session；读操作放行，避免列表被旧 session 打空
+                # openid is tenant-scoped and can be shared by several staff accounts.
+                # Bind every request to the selected staff account with its login session.
                 session = request.META.get('HTTP_SESSION') or ''
-                if session and user and user.t_code and session != user.t_code:
-                    method = (request.method or 'GET').upper()
-                    if method not in ('GET', 'HEAD', 'OPTIONS'):
-                        raise APIException({"detail": "账号已在其他设备登录，请重新登录"})
+                if (
+                    not user
+                    or not user.t_code
+                    or not session
+                    or not hmac.compare_digest(session, user.t_code)
+                ):
+                    raise AuthenticationFailed({"detail": "登录会话无效或已过期，请重新登录"})
                 return (True, user)
             else:
-                raise APIException({"detail": "请在请求头中添加 Token"})
+                raise AuthenticationFailed({"detail": "请先登录"})
 
     def authenticate_header(self, request):
-        pass
+        return 'Token'

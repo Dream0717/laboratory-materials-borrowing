@@ -42,3 +42,6 @@ class LoginCsrfTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertIn('openid', response.json()['data'])
+        self.assertGreaterEqual(len(response.json()['data']['session']), 40)
+        profile = Users.objects.get(name='csrf-login')
+        self.assertEqual(profile.t_code, response.json()['data']['session'])

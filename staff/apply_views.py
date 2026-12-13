@@ -52,7 +52,9 @@ class TenantPublicView(APIView):
         openid = get_master_openid()
         if not openid:
             raise APIException({'detail': '系统尚未初始化总管账号'})
-        return Response({'openid': openid}, status=200)
+        # The tenant identifier is also used by legacy clients as an API token.
+        # Report availability without disclosing the credential.
+        return Response({'available': True}, status=200)
 
 
 class RegisterApplyView(APIView):
