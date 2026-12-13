@@ -191,8 +191,45 @@
           </div>
         </q-card-section>
         <q-card-section class="form-stack">
-          <q-file dense outlined stack-label hide-bottom-space v-model="depositFile" accept="image/*" :label="$t('labborrow.deposit_screenshot')" :disable="depositUploading" @input="uploadFile" />
-          <div v-if="screenshotUrl" class="text-caption text-positive">{{ $t('labborrow.uploaded') }}: {{ screenshotPath }}</div>
+          <div
+            ref="depositPasteArea"
+            class="deposit-paste-area"
+            tabindex="0"
+            @click="focusDepositPasteArea"
+          >
+            <q-input
+              dense
+              outlined
+              stack-label
+              hide-bottom-space
+              readonly
+              :value="depositFileName"
+              :label="$t('labborrow.deposit_screenshot')"
+              :placeholder="$t('labborrow.deposit_paste_hint')"
+              :disable="depositUploading"
+            >
+              <template v-slot:append>
+                <q-btn
+                  flat
+                  round
+                  dense
+                  icon="folder_open"
+                  :aria-label="$t('labborrow.deposit_choose_file')"
+                  :disable="depositUploading"
+                  @click.stop="$refs.depositFilePicker.pickFiles()"
+                />
+              </template>
+            </q-input>
+          </div>
+          <q-file
+            ref="depositFilePicker"
+            v-model="depositFile"
+            accept="image/*"
+            style="display: none"
+            :disable="depositUploading"
+            @input="uploadFile"
+          />
+          <div v-if="screenshotPath" class="text-caption text-positive">{{ $t('labborrow.uploaded') }}: {{ screenshotFileName }}</div>
           <q-linear-progress v-if="depositUploading" indeterminate color="primary" />
           <q-input dense outlined stack-label hide-bottom-space :value="current.deposit_amount" type="number" :label="$t('labborrow.deposit_amount')" readonly />
           <q-input dense outlined stack-label hide-bottom-space v-model="depositForm.deposit_payer" :label="$t('labborrow.deposit_payer')" />
@@ -231,7 +268,7 @@ export default {
       depositFile: null,
       depositUploading: false,
       screenshotPath: '',
-      screenshotUrl: '',
+      screenshotFileName: '',
       paymentCodeUrl: baseurl + '/labborrow/payment-code/',
       ocrHint: '',
       ocrNeedsReview: false,
@@ -260,6 +297,9 @@ export default {
     }
   },
   computed: {
+    depositFileName () {
+      return (this.depositFile && this.depositFile.name) || this.screenshotFileName || ''
+    },
     isManager () {
       const t = LocalStorage.getItem('staff_type') || ''
       return LocalStorage.getItem('auth') === '1' && Boolean(LocalStorage.getItem('openid')) &&
@@ -357,7 +397,7 @@ export default {
       this.depositUploading = false
       const primary = row.primary || row
       this.screenshotPath = primary.deposit_screenshot || ''
-      this.screenshotUrl = this.screenshotPath
+      this.screenshotFileName = this.screenshotPath.split('/').pop().split('?')[0]
       this.ocrHint = this.$t('labborrow.ocr_hint')
       this.ocrNeedsReview = false
       this.depositForm = {
@@ -368,8 +408,14 @@ export default {
       }
       this.depositDlg = true
     },
+    focusDepositPasteArea () {
+      this.$nextTick(() => {
+        if (this.$refs.depositPasteArea) this.$refs.depositPasteArea.focus()
+      })
+    },
     uploadFile (file) {
       if (!file) return
+      if (this.depositUploading) return
       this.depositUploading = true
       const fd = new FormData()
       fd.append('file', file)
@@ -381,9 +427,10 @@ export default {
         }
       }).then(res => {
         const data = res.data
-        if (!data || !data.path) throw new Error(this.$t('labborrow.deposit_upload_failed'))
-        this.screenshotPath = data.path
-        this.screenshotUrl = baseurl + data.url
+        const uploadedPath = data && typeof data.path === 'string' ? data.path.trim() : ''
+        if (!uploadedPath) throw new Error(this.$t('labborrow.deposit_upload_failed'))
+        this.screenshotPath = uploadedPath
+        this.screenshotFileName = file.name || uploadedPath.split('/').pop()
         this.ocrNeedsReview = Boolean(data.ocr && data.ocr.status === 'no_data')
         this.ocrHint = this.ocrNeedsReview
           ? this.$t('labborrow.ocr_no_data_hint')
@@ -404,23 +451,30 @@ export default {
       })
     },
     handlePaste (event) {
-      if (!this.depositDlg) return
+      if (!this.depositDlg || this.depositUploading) return
       const items = event.clipboardData && event.clipboardData.items
       if (!items) return
       for (let i = 0; i < items.length; i++) {
         if (items[i].type.indexOf('image/') === 0) {
-          this.depositFile = items[i].getAsFile()
-          this.uploadFile(this.depositFile)
+          const file = items[i].getAsFile()
+          if (!file) continue
+          this.depositFile = file
+          this.uploadFile(file)
           event.preventDefault()
-          break
+          return
         }
       }
     },
     submitDeposit () {
+      const screenshotPath = String(this.screenshotPath || '').trim()
+      if (!screenshotPath) {
+        Notify.create({ message: this.$t('labborrow.deposit_upload_failed'), color: 'warning' })
+        return
+      }
       const primary = this.current.primary || this.current
       postauth('labborrow/borrow/' + primary.id + '/submit_deposit/', {
         ...this.depositForm,
-        deposit_screenshot: this.screenshotPath,
+        deposit_screenshot: screenshotPath,
         deposit_confirmed: true
       }).then(res => {
         Notify.create({ message: (res && res.detail) || this.$t('success'), color: 'positive', icon: 'check' })
@@ -541,3 +595,15 @@ export default {
   }
 }
 </script>
+
+<style scoped>
+.deposit-paste-area {
+  cursor: text;
+  border-radius: 4px;
+}
+
+.deposit-paste-area:focus {
+  outline: 2px solid rgba(25, 118, 210, 0.45);
+  outline-offset: 2px;
+}
+</style>

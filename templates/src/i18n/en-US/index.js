@@ -158,6 +158,8 @@ export default {
     all: 'All',
     submit_deposit: 'Submit Deposit',
     deposit_screenshot: 'Payment Screenshot',
+    deposit_choose_file: 'Choose payment screenshot',
+    deposit_paste_hint: 'Click here and press Ctrl+V to paste an image, or use the folder button',
     deposit_payer: 'Payer',
     deposit_pay_time: 'Pay Time',
     deposit_pay_account: 'Pay Account / Ref',

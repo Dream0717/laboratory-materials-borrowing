@@ -158,6 +158,8 @@ export default {
     all: '全部',
     submit_deposit: '提交押金',
     deposit_screenshot: '付款截圖',
+    deposit_choose_file: '選擇付款截圖檔案',
+    deposit_paste_hint: '點擊此處後按 Ctrl+V 貼上圖片，或點右側資料夾選擇圖片',
     deposit_payer: '付款人',
     deposit_pay_time: '付款時間',
     deposit_pay_account: '付款帳號/單號',
