@@ -40,40 +40,12 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     'staff.apps.StaffConfig',
     'userprofile.apps.UserprofileConfig',
-    'userregister.apps.UserregisterConfig',
     'userlogin.apps.UserloginConfig',
-    'company.apps.CompanyConfig',
-    'supplier.apps.SupplierConfig',
-    'asn.apps.AsnConfig',
-    'dn.apps.DnConfig',
-    'binset.apps.BinsetConfig',
-    'binsize.apps.BinsizeConfig',
-    'binproperty.apps.BinpropertyConfig',
-    'customer.apps.CustomerConfig',
-    'capital.apps.CapitalConfig',
-    'cyclecount.apps.CyclecountConfig',
-    'dashboard.apps.DashboardConfig',
-    'warehouse.apps.WarehouseConfig',
-    'goods.apps.GoodsConfig',
-    'goodsunit.apps.GoodsunitConfig',
-    'goodsclass.apps.GoodsclassConfig',
-    'goodscolor.apps.GoodscolorConfig',
-    'goodsbrand.apps.GoodsbrandConfig',
-    'goodsshape.apps.GoodsshapeConfig',
-    'goodsspecs.apps.GoodsspecsConfig',
-    'goodsorigin.apps.GoodsoriginConfig',
-    'payment.apps.PaymentConfig',
-    'driver.apps.DriverConfig',
-    'stock.apps.StockConfig',
     'throttle.apps.ThrottleConfig',
-    'uploadfile.apps.UploadfileConfig',
-    'scanner.apps.ScannerConfig',
     'labborrow.apps.LabborrowConfig',
     'rest_framework',
     'django_filters',
     'corsheaders',
-    'drf_spectacular',
-    'drf_spectacular_sidecar'
 ]
 
 MIDDLEWARE = [
@@ -184,24 +156,7 @@ MEDIA_ROOT = os.environ.get(
     'DJANGO_MEDIA_ROOT', str(BASE_DIR / 'media')
 ).replace('\\', '/')
 
-SPECTACULAR_SETTINGS = {
-    'TITLE': 'GreaterWMS',
-    'DESCRIPTION': 'GreaterWMS API Documents',
-    'VERSION': '2.1.48',
-    'SERVE_INCLUDE_SCHEMA': False,
-    # OTHER SETTINGS
-    'SWAGGER_UI_DIST': 'SIDECAR',  # shorthand to use the sidecar instead
-    'SWAGGER_UI_FAVICON_HREF': 'SIDECAR',
-    'REDOC_DIST': 'SIDECAR',
-    # OTHER SETTINGS
-}
-
 REST_FRAMEWORK = {
-    # AttributeError: ‘AutoSchema’ object has no attribute ‘get_link’
-    # DEFAULT SET:
-    'DEFAULT_SCHEMA_CLASS': 'drf_spectacular.openapi.AutoSchema',
-    # 'DEFAULT_SCHEMA_CLASS': 'rest_framework.schemas.openapi.AutoSchema',
-    # EXCEPTION:
     'EXCEPTION_HANDLER': 'utils.my_exceptions.custom_exception_handler',
     # Base API policies:
     'DEFAULT_RENDERER_CLASSES': [

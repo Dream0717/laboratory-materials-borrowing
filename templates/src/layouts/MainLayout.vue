@@ -29,8 +29,7 @@
           </div>
         </transition>
         <q-space />
-        <!-- 语言切换暂时隐藏，逻辑保留 -->
-        <transition v-if="false" appear enter-active-class="animated zoomIn">
+        <transition appear enter-active-class="animated zoomIn">
           <q-btn
             round
             dense
@@ -89,21 +88,6 @@
                       :offset="[10, 10]"
                       content-style="font-size: 12px"
                       >{{ $t("index.user_center") }}</q-tooltip
-                    >
-                  </q-btn>
-                  <q-btn
-                    flat
-                    rounded
-                    class="full-width"
-                    align="left"
-                    :label="$t('index.view_my_openid')"
-                    @click="authid = true"
-                  >
-                    <q-tooltip
-                      content-class="bg-amber text-black shadow-4"
-                      :offset="[10, 10]"
-                      content-style="font-size: 12px"
-                      >{{ $t("index.view_my_openid") }}</q-tooltip
                     >
                   </q-btn>
                 </div>
@@ -313,39 +297,6 @@
       <router-view />
     </q-page-container>
     <q-dialog
-      v-model="authid"
-      transition-show="jump-down"
-      transition-hide="jump-up"
-    >
-      <q-card style="min-width: 350px">
-        <q-bar
-          class="bg-light-blue-10 text-white rounded-borders"
-          style="height: 50px"
-        >
-          <div>{{ $t("index.your_openid") }}</div>
-          <q-space></q-space>
-          <q-btn dense flat icon="close" v-close-popup>
-            <q-tooltip
-              content-class="bg-amber text-black shadow-4"
-              :offset="[20, 20]"
-              content-style="font-size: 12px"
-              >{{ $t("index.close") }}</q-tooltip
-            >
-          </q-btn>
-        </q-bar>
-        <q-card-section class="q-pt-md"
-          ><q-input
-            dense
-            outlined
-            square
-            label="Openid"
-            v-model="openid"
-            readonly
-            disable
-        /></q-card-section>
-      </q-card>
-    </q-dialog>
-    <q-dialog
       v-model="login"
       transition-show="jump-down"
       transition-hide="jump-up"
@@ -551,19 +502,15 @@
   </q-layout>
 </template>
 <script>
-import { get, getauth, post, baseurl } from 'boot/axios_request'
-import { LocalStorage, SessionStorage, openURL } from 'quasar'
+import { getauth, post } from 'boot/axios_request'
+import { LocalStorage, SessionStorage } from 'quasar'
 import Bus from 'boot/bus.js'
 
 export default {
   data () {
     return {
-      device: LocalStorage.getItem('device'),
-      device_name: LocalStorage.getItem('device_name'),
       lang: this.$i18n.locale,
       container_height: this.$q.screen.height + '' + 'px',
-      warehouse_name: '',
-      warehouseOptions: [],
       langOptions: [
         { value: 'zh-hans', label: '中文简体' },
         { value: 'zh-hant', label: '中文繁體' },
@@ -573,11 +520,9 @@ export default {
       userlogin: {
         password: ''
       },
-      openid: '',
       isPwd: true,
       isPwd2: true,
       authin: '0',
-      authid: false,
       left: false,
       drawerleft: false,
       tab: '',
@@ -634,10 +579,6 @@ export default {
     canSeeStaffMenu () {
       return this.isManagerRole
     },
-    canSeeStockManage () {
-      // 未登录/已登录均展示同一库存页；管理操作在库存页内按角色限制
-      return true
-    },
     stockMenuLabel () {
       if (this.authin !== '1') return this.$t('menuItem.stock_query')
       return this.isManagerRole
@@ -656,9 +597,6 @@ export default {
     canSeeEmailSystem () {
       const t = this.staffTypeCode || LocalStorage.getItem('staff_type') || ''
       return this.authin === '1' && (t === 'Master' || t === '总管' || t === 'system')
-    },
-    canSeeWmsOps () {
-      return false
     }
   },
   methods: {
@@ -675,15 +613,6 @@ export default {
       this.login = false
       this.register = true
     },
-    ensureTenantOpenid () {
-      var _this = this
-      get('staff/public/tenant/').then(res => {
-        if (res && res.openid) {
-          _this.openid = res.openid
-          LocalStorage.set('openid', res.openid)
-        }
-      }).catch(() => {})
-    },
     linkChange (e) {
       var _this = this
       localStorage.removeItem('menulink')
@@ -698,7 +627,6 @@ export default {
       this.authin = '0'
       this.login_name = ''
       this.login_id = 0
-      this.openid = ''
     },
     drawerClick (e) {
       var _this = this
@@ -706,12 +634,6 @@ export default {
         _this.miniState = false
         e.stopPropagation()
       }
-    },
-    brownlink (e) {
-      openURL(e)
-    },
-    apiLink () {
-      openURL(baseurl + '/api/docs/')
     },
     Login () {
       var _this = this
@@ -739,7 +661,6 @@ export default {
         if (res.code === '200') {
           _this.authin = '1'
           _this.login = false
-          _this.openid = res.data.openid
           _this.login_name = res.data.name
           _this.login_id = res.data.user_id
           _this.staffTypeCode = res.data.staff_type || ''
@@ -859,14 +780,6 @@ export default {
     },
     staffType () {
       var _this = this
-      getauth('staff/?staff_name=' + encodeURIComponent(_this.login_name)).then((res) => {
-        if (res.results && res.results[0]) {
-          LocalStorage.set('staff_type', res.results[0].staff_type)
-          LocalStorage.set('login_id', res.results[0].id)
-          _this.login_id = res.results[0].id
-          _this.staffTypeCode = res.results[0].staff_type || _this.staffTypeCode
-        }
-      }).catch(() => {})
       getauth('staff/me/').then((res) => {
         if (res && res.staff_type) {
           _this.staffTypeCode = res.staff_type
@@ -879,56 +792,16 @@ export default {
         }
       }).catch(() => {})
     },
-    warehouseOptionsGet () {
-      var _this = this
-      get('warehouse/multiple/?max_page=30')
-        .then((res) => {
-          if (res.count === 1) {
-            _this.openid = res.results[0].openid
-            _this.warehouse_name = res.results[0].warehouse_name
-            LocalStorage.set('openid', _this.openid)
-          } else {
-            _this.warehouseOptions = res.results
-            if (LocalStorage.has('openid')) {
-              _this.warehouseOptions.forEach((item, index) => {
-                if (item.openid === LocalStorage.getItem('openid')) {
-                  _this.warehouse_name = item.warehouse_name
-                }
-              })
-            }
-          }
-        })
-        .catch((err) => {
-          console.log(err)
-          _this.$q.notify({
-            message: err.detail,
-            icon: 'close',
-            color: 'negative'
-          })
-        })
-    },
-    warehouseChange (e) {
-      var _this = this
-      _this.warehouse_name = _this.warehouseOptions[e].warehouse_name
-      _this.openid = _this.warehouseOptions[e].openid
-      LocalStorage.set('openid', _this.openid)
-      LocalStorage.set('staff_type', 'Admin')
-      _this.login_name = ''
-      LocalStorage.set('login_name', '')
-      _this.authin = '0'
-      _this.isLoggedIn()
-      LocalStorage.remove('auth')
-      SessionStorage.remove('axios_check')
-    },
     langChange (e) {
       var _this = this
       _this.lang = e
+      LocalStorage.set('lang', e)
+      _this.$i18n.locale = e
       window.setTimeout(() => {
         location.reload()
       }, 1)
     },
     isLoggedIn () {
-      this.ensureTenantOpenid()
       this.login = true
       this.register = false
     },
@@ -960,13 +833,6 @@ export default {
   },
   created () {
     var _this = this
-    _this.ensureTenantOpenid()
-    if (LocalStorage.has('openid')) {
-      _this.openid = LocalStorage.getItem('openid')
-    } else {
-      _this.openid = ''
-      LocalStorage.set('openid', '')
-    }
     if (LocalStorage.has('login_name')) {
       _this.login_name = LocalStorage.getItem('login_name')
     } else {
@@ -983,7 +849,6 @@ export default {
   mounted () {
     var _this = this
     if (_this.authin === '1') {
-      _this.warehouseOptionsGet()
       _this.startNotifyPolling()
     }
     _this.link = localStorage.getItem('menulink')
@@ -1027,4 +892,3 @@ export default {
   width: 100%;
 }
 </style>
-

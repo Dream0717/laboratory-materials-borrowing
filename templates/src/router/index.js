@@ -1,7 +1,7 @@
 import Vue from 'vue'
 import VueRouter from 'vue-router'
 import routes from './routes'
-import { LocalStorage } from "quasar";
+import { LocalStorage } from 'quasar'
 
 Vue.use(VueRouter)
 
@@ -12,14 +12,6 @@ VueRouter.prototype.push = function (location) {
   } catch (error) {
     console.error(error)
   }
-}
-
-var openid = LocalStorage.getItem('lang')
-if (LocalStorage.has('openid')) {
-  openid = openid || ''
-} else {
-  LocalStorage.set('openid', '')
-  openid = ''
 }
 
 /*
@@ -46,7 +38,7 @@ export default function (/* { store, ssrContext } */) {
   Router.beforeEach((to, from, next) => {
     const isAuthenticated = LocalStorage.getItem('auth') === '1' && Boolean(LocalStorage.getItem('openid'))
     // 未登录仅可浏览库存台账（与登录后同一页），其余入口统一回库存
-    const guestAllowed = ['stocklist', 'labcatalog', 'web_index']
+    const guestAllowed = ['stocklist', 'web_index']
     if (!isAuthenticated && !guestAllowed.includes(to.name)) {
       return next({ name: 'stocklist' })
     }
