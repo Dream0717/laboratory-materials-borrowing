@@ -164,6 +164,8 @@ export default {
     deposit_confirm: 'I confirm payment info is correct',
     uploaded: 'Uploaded',
     ocr_hint: 'Review payment info then submit',
+    ocr_no_data_hint: 'The payment screenshot was uploaded, but OCR found no usable details. Review and enter the payment information manually. The screenshot can still be submitted for approval.',
+    deposit_upload_failed: 'Screenshot upload failed. Check your connection and try again.',
     request_return: 'Request Return',
     request_return_tip: 'Enter serial number to confirm return',
     extend: 'Extend',

@@ -164,6 +164,8 @@ export default {
     deposit_confirm: '我已核對截圖與付款資訊，確認無誤',
     uploaded: '已上傳',
     ocr_hint: '請核對付款資訊後提交',
+    ocr_no_data_hint: '付款截圖已上傳，但 OCR 未識別到可用資訊。請人工核對並填寫付款資訊，截圖仍可提交審核。',
+    deposit_upload_failed: '截圖上傳失敗，請檢查網路後重試',
     request_return: '掃碼歸還',
     request_return_tip: '請輸入序列號確認後提交歸還申請',
     extend: '延期',

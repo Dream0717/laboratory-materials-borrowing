@@ -1193,11 +1193,13 @@ class DepositUploadView(APIView):
         rel = f'{openid}/lab_deposit/{filename}'.replace('\\', '/')
         # 简易 OCR 预填：尝试从文件名/后续手填；这里给出可编辑默认值
         ocr = {
+            'status': 'no_data',
+            'recognized_fields': 0,
             'deposit_payer': '',
             'deposit_pay_time': timezone.now().strftime('%Y-%m-%d %H:%M:%S'),
             'deposit_pay_account': '',
             'deposit_amount': None,
-            'hint': '已上传截图，请核对并补全付款信息后确认提交'
+            'hint': '付款截图已上传。OCR 暂未识别到可用付款信息，请人工核对并补全信息。截图仍可正常提交审核。'
         }
         return Response({
             'path': rel,

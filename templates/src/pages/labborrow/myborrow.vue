@@ -191,18 +191,19 @@
           </div>
         </q-card-section>
         <q-card-section class="form-stack">
-          <q-file dense outlined stack-label hide-bottom-space v-model="depositFile" accept="image/*" :label="$t('labborrow.deposit_screenshot')" @input="uploadFile" />
+          <q-file dense outlined stack-label hide-bottom-space v-model="depositFile" accept="image/*" :label="$t('labborrow.deposit_screenshot')" :disable="depositUploading" @input="uploadFile" />
           <div v-if="screenshotUrl" class="text-caption text-positive">{{ $t('labborrow.uploaded') }}: {{ screenshotPath }}</div>
+          <q-linear-progress v-if="depositUploading" indeterminate color="primary" />
           <q-input dense outlined stack-label hide-bottom-space :value="current.deposit_amount" type="number" :label="$t('labborrow.deposit_amount')" readonly />
           <q-input dense outlined stack-label hide-bottom-space v-model="depositForm.deposit_payer" :label="$t('labborrow.deposit_payer')" />
           <q-input dense outlined stack-label hide-bottom-space v-model="depositForm.deposit_pay_time" :label="$t('labborrow.deposit_pay_time')" />
           <q-input dense outlined stack-label hide-bottom-space v-model="depositForm.deposit_pay_account" :label="$t('labborrow.deposit_pay_account')" />
-          <q-banner dense class="bg-grey-2">{{ ocrHint }}</q-banner>
+          <q-banner dense :class="ocrNeedsReview ? 'bg-amber-1 text-dark' : 'bg-grey-2'">{{ ocrHint }}</q-banner>
           <q-checkbox v-model="depositForm.deposit_confirmed" :label="$t('labborrow.deposit_confirm')" />
         </q-card-section>
         <q-card-actions align="right">
           <q-btn flat :label="$t('cancel')" v-close-popup />
-          <q-btn color="primary" :label="$t('submit')" :disable="!depositForm.deposit_confirmed" @click="submitDeposit" />
+          <q-btn color="primary" :label="$t('submit')" :loading="depositUploading" :disable="!depositForm.deposit_confirmed || depositUploading || !screenshotPath" @click="submitDeposit" />
         </q-card-actions>
       </q-card>
     </q-dialog>
@@ -228,10 +229,12 @@ export default {
       detailDlg: false,
       current: {},
       depositFile: null,
+      depositUploading: false,
       screenshotPath: '',
       screenshotUrl: '',
       paymentCodeUrl: baseurl + '/labborrow/payment-code/',
       ocrHint: '',
+      ocrNeedsReview: false,
       depositForm: {
         deposit_payer: '',
         deposit_pay_time: '',
@@ -351,10 +354,12 @@ export default {
     openDeposit (row) {
       this.current = row
       this.depositFile = null
+      this.depositUploading = false
       const primary = row.primary || row
       this.screenshotPath = primary.deposit_screenshot || ''
       this.screenshotUrl = this.screenshotPath
       this.ocrHint = this.$t('labborrow.ocr_hint')
+      this.ocrNeedsReview = false
       this.depositForm = {
         deposit_payer: primary.deposit_payer || primary.borrower_name,
         deposit_pay_time: primary.deposit_pay_time || '',
@@ -365,25 +370,37 @@ export default {
     },
     uploadFile (file) {
       if (!file) return
+      this.depositUploading = true
       const fd = new FormData()
       fd.append('file', file)
       this.$axios.post(baseurl + '/labborrow/deposit/upload/', fd, {
         headers: {
           token: LocalStorage.getItem('openid'),
           operator: LocalStorage.getItem('login_id'),
-          'Content-Type': 'multipart/form-data'
+          session: LocalStorage.getItem('session') || ''
         }
       }).then(res => {
         const data = res.data
+        if (!data || !data.path) throw new Error(this.$t('labborrow.deposit_upload_failed'))
         this.screenshotPath = data.path
         this.screenshotUrl = baseurl + data.url
-        this.ocrHint = (data.ocr && data.ocr.hint) || this.$t('labborrow.ocr_hint')
+        this.ocrNeedsReview = Boolean(data.ocr && data.ocr.status === 'no_data')
+        this.ocrHint = this.ocrNeedsReview
+          ? this.$t('labborrow.ocr_no_data_hint')
+          : ((data.ocr && data.ocr.hint) || this.$t('labborrow.ocr_hint'))
         if (data.ocr) {
           if (data.ocr.deposit_pay_time) this.depositForm.deposit_pay_time = data.ocr.deposit_pay_time
           if (data.ocr.deposit_payer) this.depositForm.deposit_payer = data.ocr.deposit_payer
           if (data.ocr.deposit_pay_account) this.depositForm.deposit_pay_account = data.ocr.deposit_pay_account
         }
         Notify.create({ message: this.$t('labborrow.uploaded'), color: 'positive' })
+      }).catch(error => {
+        this.depositFile = null
+        this.ocrHint = (error && error.response && error.response.data && error.response.data.detail) || error.message || this.$t('labborrow.deposit_upload_failed')
+        this.ocrNeedsReview = true
+        Notify.create({ message: this.ocrHint, color: 'negative', timeout: 4000 })
+      }).then(() => {
+        this.depositUploading = false
       })
     },
     handlePaste (event) {
@@ -524,4 +541,3 @@ export default {
   }
 }
 </script>
-

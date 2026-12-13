@@ -19,20 +19,44 @@ function getBaseUrl (name) {
 
 const baseurl = getBaseUrl('baseurl.txt')
 
+function errorText (value) {
+  if (typeof value === 'string') return value
+  if (Array.isArray(value)) return value.map(errorText).filter(Boolean).join('，')
+  if (value && typeof value === 'object') {
+    return Object.keys(value).map(key => errorText(value[key])).filter(Boolean).join('，')
+  }
+  return ''
+}
+
+function notifyRequestError (error) {
+  const response = error && error.response
+  const data = response && response.data
+  let message = errorText(data && (data.detail || data.msg || data.non_field_errors))
+  if (!message && response && response.status) {
+    const key = 'notice.' + response.status
+    message = i18n.te(key) ? i18n.t(key) : i18n.t('notice.unknow_error')
+  }
+  if (!message && error && (error.code === 'ECONNABORTED' || /timeout|network error/i.test(error.message || ''))) {
+    message = i18n.t('notice.network_error')
+  }
+  if (!message) message = i18n.t('notice.unknow_error')
+  Notify.create({ message, icon: 'close', color: 'negative', timeout: 3000, group: true })
+}
+
 const axiosInstance = axios.create({
-  baseURL: baseurl,
+  baseURL: baseurl
 })
 
 const axiosInstanceVersion = axios.create({
-  baseURL: baseurl,
+  baseURL: baseurl
 })
 
 const axiosInstanceAuth = axios.create({
-  baseURL: baseurl,
+  baseURL: baseurl
 })
 
 const axiosInstanceAuthScan = axios.create({
-  baseURL: baseurl,
+  baseURL: baseurl
 })
 
 var lang = LocalStorage.getItem('lang')
@@ -43,7 +67,7 @@ if (!LocalStorage.has('lang') || !lang || allowedLangs.indexOf(lang) === -1) {
 }
 
 const axiosFile = axios.create({
-  baseURL: baseurl,
+  baseURL: baseurl
 })
 
 axiosInstanceAuth.interceptors.request.use(
@@ -98,12 +122,13 @@ function isBizErrorPayload (data) {
 axiosInstanceAuth.interceptors.response.use(
   function (response) {
     if (isBizErrorPayload(response.data)) {
-      const msg = (response.data && response.data.detail) || i18n.t('notice.unknow_error')
+      const msg = errorText(response.data && response.data.detail) || i18n.t('notice.unknow_error')
       Notify.create({
         message: msg,
         icon: 'close',
         color: 'negative',
-        timeout: 2000
+        timeout: 2000,
+        group: true
       })
       if (String(msg).indexOf('其他设备') !== -1) {
         LocalStorage.set('session', '')
@@ -143,79 +168,7 @@ axiosInstanceAuth.interceptors.response.use(
     return response.data
   },
   function (error) {
-    const defaultNotify = {
-      message: i18n.t('notice.unknow_error'),
-      icon: 'close',
-      color: 'negative',
-      timeout: 1500
-    }
-    if (error.code === 'ECONNABORTED' || error.message.indexOf('timeout') !== -1 || error.message === 'Network Error') {
-      defaultNotify.message = i18n.t('notice.network_error')
-      Notify.create(defaultNotify)
-      Loading.hide()
-      return Promise.reject(error)
-    }
-    switch (error.response.status) {
-      case 400:
-        defaultNotify.message = i18n.t('notice.400')
-        Notify.create(defaultNotify)
-        break
-      case 401:
-        defaultNotify.message = i18n.t('notice.401')
-        Notify.create(defaultNotify)
-        break
-      case 403:
-        defaultNotify.message = i18n.t('notice.403')
-        Notify.create(defaultNotify)
-        break
-      case 404:
-        defaultNotify.message = i18n.t('notice.404')
-        Notify.create(defaultNotify)
-        break
-      case 405:
-        defaultNotify.message = i18n.t('notice.405')
-        Notify.create(defaultNotify)
-        break
-      case 408:
-        defaultNotify.message = i18n.t('notice.408')
-        Notify.create(defaultNotify)
-        break
-      case 409:
-        defaultNotify.message = i18n.t('notice.409')
-        Notify.create(defaultNotify)
-        break
-      case 410:
-        defaultNotify.message = i18n.t('notice.410')
-        Notify.create(defaultNotify)
-        break
-      case 500:
-        defaultNotify.message = i18n.t('notice.500')
-        Notify.create(defaultNotify)
-        break
-      case 501:
-        defaultNotify.message = i18n.t('notice.501')
-        Notify.create(defaultNotify)
-        break
-      case 502:
-        defaultNotify.message = i18n.t('notice.502')
-        Notify.create(defaultNotify)
-        break
-      case 503:
-        defaultNotify.message = i18n.t('notice.503')
-        Notify.create(defaultNotify)
-        break
-      case 504:
-        defaultNotify.message = i18n.t('notice.504')
-        Notify.create(defaultNotify)
-        break
-      case 505:
-        defaultNotify.message = i18n.t('notice.505')
-        Notify.create(defaultNotify)
-        break
-      default:
-        Notify.create(defaultNotify)
-        break
-    }
+    notifyRequestError(error)
     Loading.hide()
     return Promise.reject(error)
   }
@@ -281,79 +234,7 @@ axiosInstanceAuthScan.interceptors.response.use(
     return response.data
   },
   function (error) {
-    const defaultNotify = {
-      message: i18n.t('notice.unknow_error'),
-      icon: 'close',
-      color: 'negative',
-      timeout: 1500
-    }
-    if (error.code === 'ECONNABORTED' || error.message.indexOf('timeout') !== -1 || error.message === 'Network Error') {
-      defaultNotify.message = i18n.t('notice.network_error')
-      Notify.create(defaultNotify)
-      Loading.hide()
-      return Promise.reject(error)
-    }
-    switch (error.response.status) {
-      case 400:
-        defaultNotify.message = i18n.t('notice.400')
-        Notify.create(defaultNotify)
-        break
-      case 401:
-        defaultNotify.message = i18n.t('notice.401')
-        Notify.create(defaultNotify)
-        break
-      case 403:
-        defaultNotify.message = i18n.t('notice.403')
-        Notify.create(defaultNotify)
-        break
-      case 404:
-        defaultNotify.message = i18n.t('notice.404')
-        Notify.create(defaultNotify)
-        break
-      case 405:
-        defaultNotify.message = i18n.t('notice.405')
-        Notify.create(defaultNotify)
-        break
-      case 408:
-        defaultNotify.message = i18n.t('notice.408')
-        Notify.create(defaultNotify)
-        break
-      case 409:
-        defaultNotify.message = i18n.t('notice.409')
-        Notify.create(defaultNotify)
-        break
-      case 410:
-        defaultNotify.message = i18n.t('notice.410')
-        Notify.create(defaultNotify)
-        break
-      case 500:
-        defaultNotify.message = i18n.t('notice.500')
-        Notify.create(defaultNotify)
-        break
-      case 501:
-        defaultNotify.message = i18n.t('notice.501')
-        Notify.create(defaultNotify)
-        break
-      case 502:
-        defaultNotify.message = i18n.t('notice.502')
-        Notify.create(defaultNotify)
-        break
-      case 503:
-        defaultNotify.message = i18n.t('notice.503')
-        Notify.create(defaultNotify)
-        break
-      case 504:
-        defaultNotify.message = i18n.t('notice.504')
-        Notify.create(defaultNotify)
-        break
-      case 505:
-        defaultNotify.message = i18n.t('notice.505')
-        Notify.create(defaultNotify)
-        break
-      default:
-        Notify.create(defaultNotify)
-        break
-    }
+    notifyRequestError(error)
     Loading.hide()
     return Promise.reject(error)
   }
@@ -364,8 +245,8 @@ axiosInstance.interceptors.request.use(
     config.headers.post['Content-Type'] = 'application/json, charset="utf-8"'
     config.headers.language = lang
     if (config.method === 'post' || config.method === 'patch' || config.method === 'put' || config.method === 'delete') {
-        Loading.show()
-      }
+      Loading.show()
+    }
     return config
   },
   function (error) {
@@ -376,93 +257,11 @@ axiosInstance.interceptors.request.use(
 
 axiosInstance.interceptors.response.use(
   function (response) {
-    if (response.data.detail) {
-      if (response.data.detail !== 'success') {
-        Notify.create({
-          message: response.data.detail,
-          icon: 'close',
-          color: 'negative',
-          timeout: 1500
-        })
-      }
-    }
     Loading.hide()
     return response.data
   },
   function (error) {
-    const defaultNotify = {
-      message: i18n.t('notice.network_error'),
-      icon: 'close',
-      color: 'negative',
-      timeout: 1500
-    }
-    if (error.code === 'ECONNABORTED' || error.message.indexOf('timeout') !== -1 || error.message === 'Network Error') {
-      defaultNotify.message = i18n.t('notice.network_error')
-      Notify.create(defaultNotify)
-      Loading.hide()
-      return Promise.reject(error)
-    }
-    switch (error.response.status) {
-      case 400:
-        defaultNotify.message = i18n.t('notice.400')
-        Notify.create(defaultNotify)
-        break
-      case 401:
-        defaultNotify.message = i18n.t('notice.401')
-        Notify.create(defaultNotify)
-        break
-      case 403:
-        defaultNotify.message = i18n.t('notice.403')
-        Notify.create(defaultNotify)
-        break
-      case 404:
-        defaultNotify.message = i18n.t('notice.404')
-        Notify.create(defaultNotify)
-        break
-      case 405:
-        defaultNotify.message = i18n.t('notice.405')
-        Notify.create(defaultNotify)
-        break
-      case 408:
-        defaultNotify.message = i18n.t('notice.408')
-        Notify.create(defaultNotify)
-        break
-      case 409:
-        defaultNotify.message = i18n.t('notice.409')
-        Notify.create(defaultNotify)
-        break
-      case 410:
-        defaultNotify.message = i18n.t('notice.410')
-        Notify.create(defaultNotify)
-        break
-      case 500:
-        defaultNotify.message = i18n.t('notice.500')
-        Notify.create(defaultNotify)
-        break
-      case 501:
-        defaultNotify.message = i18n.t('notice.501')
-        Notify.create(defaultNotify)
-        break
-      case 502:
-        defaultNotify.message = i18n.t('notice.502')
-        Notify.create(defaultNotify)
-        break
-      case 503:
-        defaultNotify.message = i18n.t('notice.503')
-        Notify.create(defaultNotify)
-        break
-      case 504:
-        defaultNotify.message = i18n.t('notice.504')
-        Notify.create(defaultNotify)
-        break
-      case 505:
-        defaultNotify.message = i18n.t('notice.505')
-        Notify.create(defaultNotify)
-        break
-      default:
-        Notify.create(defaultNotify)
-        break
-    }
+    notifyRequestError(error)
     Loading.hide()
     return Promise.reject(error)
   }
@@ -526,93 +325,11 @@ axiosFile.interceptors.request.use(
 
 axiosFile.interceptors.response.use(
   function (response) {
-    if (response.data.detail) {
-      if (response.data.detail !== 'success') {
-        Notify.create({
-          message: response.data.detail,
-          icon: 'close',
-          color: 'negative',
-          timeout: 1500
-        })
-      }
-    }
     Loading.hide()
     return response
   },
   function (error) {
-    const defaultNotify = {
-      message: i18n.t('notice.network_error'),
-      icon: 'close',
-      color: 'negative',
-      timeout: 1500
-    }
-    if (error.code === 'ECONNABORTED' || error.message.indexOf('timeout') !== -1 || error.message === 'Network Error') {
-      defaultNotify.message = i18n.t('notice.network_error')
-      Notify.create(defaultNotify)
-      Loading.hide()
-      return Promise.reject(error)
-    }
-    switch (error.response.status) {
-      case 400:
-        defaultNotify.message = i18n.t('notice.400')
-        Notify.create(defaultNotify)
-        break
-      case 401:
-        defaultNotify.message = i18n.t('notice.401')
-        Notify.create(defaultNotify)
-        break
-      case 403:
-        defaultNotify.message = i18n.t('notice.403')
-        Notify.create(defaultNotify)
-        break
-      case 404:
-        defaultNotify.message = i18n.t('notice.404')
-        Notify.create(defaultNotify)
-        break
-      case 405:
-        defaultNotify.message = i18n.t('notice.405')
-        Notify.create(defaultNotify)
-        break
-      case 408:
-        defaultNotify.message = i18n.t('notice.408')
-        Notify.create(defaultNotify)
-        break
-      case 409:
-        defaultNotify.message = i18n.t('notice.409')
-        Notify.create(defaultNotify)
-        break
-      case 410:
-        defaultNotify.message = i18n.t('notice.410')
-        Notify.create(defaultNotify)
-        break
-      case 500:
-        defaultNotify.message = i18n.t('notice.500')
-        Notify.create(defaultNotify)
-        break
-      case 501:
-        defaultNotify.message = i18n.t('notice.501')
-        Notify.create(defaultNotify)
-        break
-      case 502:
-        defaultNotify.message = i18n.t('notice.502')
-        Notify.create(defaultNotify)
-        break
-      case 503:
-        defaultNotify.message = i18n.t('notice.503')
-        Notify.create(defaultNotify)
-        break
-      case 504:
-        defaultNotify.message = i18n.t('notice.504')
-        Notify.create(defaultNotify)
-        break
-      case 505:
-        defaultNotify.message = i18n.t('notice.505')
-        Notify.create(defaultNotify)
-        break
-      default:
-        Notify.create(defaultNotify)
-        break
-    }
+    notifyRequestError(error)
     Loading.hide()
     return Promise.reject(error)
   }
