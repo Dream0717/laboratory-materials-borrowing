@@ -28,8 +28,17 @@ from .serializers import MaterialSerializer, BorrowSerializer, ResaleSerializer
 from .private_files import decode_private_file_token, private_file_url
 
 
+def _barcode_token(value):
+    """条码片段：仅保留字母数字，去掉中文、空格、连字符等。"""
+    return ''.join(ch for ch in str(value or '') if ch.isalnum())
+
+
 def build_barcode(product_type, product_name, serial_no):
-    return f'{product_type}{product_name}{serial_no}'
+    """打印条码：产品名称+序列号（去符号），不含产品类型。
+
+    例：名称 MV-CS200-10GC + 序列号 DA6381749 → MVCS20010GCDA6381749
+    """
+    return f'{_barcode_token(product_name)}{_barcode_token(serial_no)}'
 
 
 def generate_unique_serial(openid, max_tries=80):
@@ -71,7 +80,7 @@ def strip_barcode_fields(payload):
 
 
 def find_material_by_barcode(openid, code):
-    """支持原条码，以及中文条码经 encodeURIComponent 后的扫码结果。"""
+    """支持原条码、URL 编码条码、去符号条码，以及仅扫序列号。"""
     from urllib.parse import unquote
     code = (code or '').strip()
     if not code:
@@ -88,8 +97,13 @@ def find_material_by_barcode(openid, code):
         obj = qs.filter(barcode=decoded).first()
         if obj:
             return obj
+    token = _barcode_token(decoded or code)
+    if token and token != code:
+        obj = qs.filter(barcode=token).first()
+        if obj:
+            return obj
     # 兼容仅扫到序列号
-    return qs.filter(serial_no=code).first()
+    return qs.filter(serial_no=code).first() or (qs.filter(serial_no=_barcode_token(code)).first() if token else None)
 
 
 LOCATION_OPTIONS = ('实验室', '虚拟库')
