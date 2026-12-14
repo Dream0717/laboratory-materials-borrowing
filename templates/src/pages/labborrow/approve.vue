@@ -57,12 +57,7 @@
             <q-td key="due_date" :props="props" class="text-center">{{ formatPeriod(props.row) }}</q-td>
             <q-td key="action" :props="props" class="text-center" style="min-width: 220px">
               <q-btn dense flat color="primary" class="q-ma-xs" :label="$t('labborrow.view_detail')" @click="openDetail(props.row)" />
-              <template v-if="props.row.status === 'pending_approve'">
-                <q-btn dense color="positive" class="q-ma-xs" :label="$t('labborrow.pass')" @click="approve(props.row, 'pass')" />
-                <q-btn dense color="negative" class="q-ma-xs" :label="$t('labborrow.reject')" @click="approve(props.row, 'reject')" />
-                <q-btn v-if="props.row.deposit_screenshot" dense flat icon="image" @click="preview(props.row)" />
-              </template>
-              <template v-else-if="props.row.status === 'pending_return'">
+              <template v-if="props.row.status === 'pending_return'">
                 <q-btn dense color="primary" class="q-ma-xs" :label="$t('labborrow.confirm_return')" @click="confirmReturn(props.row)" />
               </template>
               <template v-else-if="props.row.status === 'borrowed' && props.row.extend_request_status === 'pending'">
@@ -76,7 +71,7 @@
     </transition>
 
     <q-dialog v-model="detailDlg">
-      <q-card style="min-width: 440px; max-width: 600px">
+      <q-card style="width: 720px; max-width: 94vw">
         <q-card-section>
           <div class="text-h6">{{ $t('labborrow.view_detail') }}</div>
           <q-banner v-if="detail.borrower_changed" dense class="bg-orange-2 q-mt-sm">
@@ -93,7 +88,13 @@
           <div><b>{{ $t('labborrow.borrower') }}：</b>{{ detail.borrower_name || '-' }}</div>
           <div><b>{{ $t('labborrow.apply_group') }}：</b>{{ detail.apply_group_id || '-' }}</div>
           <div><b>{{ $t('labborrow.deposit_payer') }}：</b>{{ detail.deposit_payer || '-' }}</div>
+          <div><b>{{ $t('labborrow.deposit_pay_time') }}：</b>{{ detail.deposit_pay_time || '-' }}</div>
           <div><b>{{ $t('labborrow.deposit_pay_account') }}：</b>{{ detail.deposit_pay_account || '-' }}</div>
+          <div v-if="detail.deposit_screenshot" class="q-mt-sm">
+            <div class="text-weight-medium q-mb-xs">{{ $t('labborrow.deposit_screenshot') }}</div>
+            <q-img :src="mediaUrl(detail.deposit_screenshot)" style="max-width: 440px; max-height: 320px; cursor: zoom-in" contain @click="imageDlg = true" />
+            <q-btn flat dense color="primary" :label="$t('labborrow.view_detail')" @click="imageDlg = true" />
+          </div>
           <q-markup-table flat dense bordered class="q-mt-sm">
             <thead>
               <tr>
@@ -112,8 +113,17 @@
           </q-markup-table>
         </q-card-section>
         <q-card-actions align="right">
+          <template v-if="detail.status === 'pending_approve'">
+            <q-btn color="positive" :label="$t('labborrow.pass')" @click="approve(detail, 'pass')" />
+            <q-btn color="negative" :label="$t('labborrow.reject')" @click="approve(detail, 'reject')" />
+          </template>
           <q-btn flat :label="$t('close')" v-close-popup />
         </q-card-actions>
+      </q-card>
+    </q-dialog>
+    <q-dialog v-model="imageDlg">
+      <q-card style="max-width: 96vw; max-height: 96vh">
+        <q-img :src="mediaUrl(detail.deposit_screenshot)" style="width: 90vw; max-width: 1100px; max-height: 85vh" fit="contain" />
       </q-card>
     </q-dialog>
   </div>
@@ -134,6 +144,7 @@ export default {
       height: this.$q.screen.height - 280 + 'px',
       pagination: { page: 1, rowsPerPage: 30 },
       detailDlg: false,
+      imageDlg: false,
       detail: {},
       columns: [
         { name: 'product_name', label: this.$t('labborrow.product_name'), field: 'product_label', align: 'left' },
@@ -204,6 +215,7 @@ export default {
         deposit_screenshot: primary.deposit_screenshot,
         deposit_payer: primary.deposit_payer,
         deposit_pay_account: primary.deposit_pay_account,
+        deposit_pay_time: primary.deposit_pay_time,
         extend_request_status: list.some(item => item.extend_request_status === 'pending') ? 'pending' : ''
       }
     },
@@ -227,8 +239,12 @@ export default {
     },
     openMedia (url) {
       if (!url) return
-      const full = url.startsWith('http') ? url : (baseurl + url)
+      const full = this.mediaUrl(url)
       openURL(full)
+    },
+    mediaUrl (url) {
+      if (!url) return ''
+      return url.startsWith('http') ? url : (baseurl.replace(/\/$/, '') + '/' + url.replace(/^\//, ''))
     },
     getList () {
       this.loading = true
@@ -250,10 +266,6 @@ export default {
         this.getList()
       })
     },
-    preview (row) {
-      const shot = row.deposit_screenshot || (row.primary && row.primary.deposit_screenshot)
-      if (shot) openURL(baseurl + '/media/' + shot)
-    },
     approve (row, action) {
       const primary = row.primary || row
       this.$q.dialog({
@@ -266,6 +278,7 @@ export default {
           approve_remark: remark
         }).then(res => {
           Notify.create({ message: (res && res.detail) || this.$t('success'), color: 'positive' })
+          this.detailDlg = false
           this.getList()
         })
       })
@@ -309,4 +322,3 @@ export default {
   }
 }
 </script>
-

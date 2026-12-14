@@ -1,6 +1,9 @@
 import json
+import logging
 from django.db.models import Q
 from staff.roles import USER_ROLES, MASTER, ADMIN, normalize_role
+
+logger = logging.getLogger(__name__)
 
 
 def write_op_log(
@@ -38,7 +41,7 @@ def write_op_log(
             synced=False,
         )
     except Exception:
-        pass
+        logger.exception('Failed to persist operation log for %s %s', method, path)
 
 
 def write_request_op_log(request, action='', module='', detail='', status_code=0):

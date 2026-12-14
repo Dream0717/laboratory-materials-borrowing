@@ -1,5 +1,15 @@
 // app global css in Sass form
 
+// Readable application content can be selected and copied. Keep selection off
+// interactive controls to avoid accidental highlighting while operating them.
+body, .q-page, .q-card, .q-table, .q-dialog
+  -webkit-user-select: text
+  user-select: text
+
+.q-btn, .q-icon, .q-checkbox, .q-radio, .q-toggle, .q-tab
+  -webkit-user-select: none
+  user-select: none
+
 @font-face
   font-family: 'HikBrand'
   src: url('../assets/fonts/RobotoCondensed-BlackItalic.ttf') format('truetype')

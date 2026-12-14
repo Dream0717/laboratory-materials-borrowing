@@ -1,5 +1,9 @@
+import logging
+
 from .action_desc import describe_operation
 from .oplog import write_op_log, _guess_module
+
+logger = logging.getLogger(__name__)
 
 WATCH_PREFIXES = (
     '/labborrow/',
@@ -29,9 +33,10 @@ def _resolve_actor(request):
             staff = Staff.objects.filter(openid=str(token), is_delete=False).order_by('id').first()
         if staff:
             return staff.openid, staff.id, staff.staff_name, staff.staff_type
-        return str(token), operator, '', ''
+        return '', 0, '', ''
     except Exception:
-        return str(token), operator, '', ''
+        logger.exception('Unable to resolve operation-log actor')
+        return '', 0, '', ''
 
 
 def _ip(request):
@@ -66,6 +71,7 @@ class OperationLogMiddleware:
                     openid = get_master_openid()
                     name = str(body.get('name') or '')
                 except Exception:
+                    logger.exception('Unable to parse registration request for operation log')
                     openid = ''
                     name = ''
                 action, detail = describe_operation(request, getattr(response, 'status_code', 0), response=response)
@@ -101,7 +107,7 @@ class OperationLogMiddleware:
                                 staff_id = staff.id
                                 role = staff.staff_type
                 except Exception:
-                    pass
+                    logger.exception('Unable to resolve login actor for operation log')
                 write_op_log(
                     openid=openid,
                     actor_staff_id=staff_id,
@@ -134,5 +140,5 @@ class OperationLogMiddleware:
                 status_code=status_code,
             )
         except Exception:
-            pass
+            logger.exception('Unable to record operation log for %s %s', request.method, request.path)
         return response
