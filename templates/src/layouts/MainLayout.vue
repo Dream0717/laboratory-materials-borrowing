@@ -616,7 +616,7 @@ export default {
         })
         return
       }
-      SessionStorage.set('axios_check', 'false')
+      SessionStorage.remove('axios_check')
       post('login/', {
         name: _this.login_name,
         password: _this.userlogin.password
@@ -652,14 +652,24 @@ export default {
           }, 1)
         } else {
           _this.$q.notify({
-            message: res.msg || '登录失败',
+            message: res.detail || res.msg || '登录失败',
             icon: 'close',
             color: 'negative'
           })
         }
       }).catch((err) => {
+        const data = (err && err.response && err.response.data) || {}
+        let message = ''
+        if (typeof data === 'string') {
+          if (!/<html/i.test(data)) message = data.trim()
+        } else if (data) {
+          const raw = data.detail || data.msg || ''
+          if (typeof raw === 'string') message = raw
+          else if (Array.isArray(raw)) message = raw.filter(Boolean).join('，')
+          else if (raw && typeof raw === 'object') message = Object.values(raw).flat().filter(Boolean).join('，')
+        }
         _this.$q.notify({
-          message: (err && (err.detail || err.msg)) || '登录失败',
+          message: message || '登录失败',
           icon: 'close',
           color: 'negative'
         })
@@ -704,7 +714,7 @@ export default {
         _this.$q.notify({ message: '两次密码不一致或密码为空', color: 'negative', icon: 'close' })
         return
       }
-      SessionStorage.set('axios_check', 'false')
+      SessionStorage.remove('axios_check')
       var payload = {
         apply_type: _this.registerMode === 'admin' ? 'admin' : 'user',
         name: _this.registerform.name,

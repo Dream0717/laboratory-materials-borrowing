@@ -3,6 +3,7 @@ import hmac
 from userprofile.models import Users
 from rest_framework.exceptions import AuthenticationFailed
 
+
 class Authtication(object):
     def authenticate(self, request):
         path = request.path or ''
@@ -24,7 +25,7 @@ class Authtication(object):
             if token:
                 qs = Users.objects.filter(openid__exact=str(token), is_delete=False)
                 if not qs.exists():
-                    raise APIException({"detail": "用户不存在"})
+                    raise AuthenticationFailed(detail='用户不存在')
                 # 同一 openid 多账号：优先按 Operator(员工ID) 对应的 HikLink 匹配资料
                 operator = request.META.get('HTTP_OPERATOR') or 0
                 try:

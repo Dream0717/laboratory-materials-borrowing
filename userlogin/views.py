@@ -8,8 +8,22 @@ from userprofile.models import Users
 from staff.models import ListModel as staff
 
 
+def _login_error(ip, name, msg, code='1011'):
+    err_ret = FBMsg.err_ret()
+    err_ret['code'] = code
+    err_ret['msg'] = msg
+    err_ret['detail'] = msg  # 供前端 axios 统一错误提取
+    err_ret['ip'] = ip
+    err_ret['data'] = {'name': name}
+    return JsonResponse(err_ret, status=400)
+
+
 def login(request, *args, **kwargs):
-    post_data = json.loads(request.body.decode())
+    try:
+        post_data = json.loads(request.body.decode() or '{}')
+    except Exception:
+        return _login_error('', '', '请求格式错误', code='1010')
+
     data = {
         "name": str(post_data.get('name') or '').strip(),
         "password": str(post_data.get('password') or ''),
@@ -18,34 +32,18 @@ def login(request, *args, **kwargs):
         'HTTP_X_FORWARDED_FOR') else request.META.get('REMOTE_ADDR')
 
     if not data['name'] or not data['password']:
-        err_ret = FBMsg.err_ret()
-        err_ret['msg'] = '请输入账号和密码'
-        err_ret['ip'] = ip
-        err_ret['data'] = {'name': data['name']}
-        return JsonResponse(err_ret)
+        return _login_error(ip, data['name'], '请输入账号和密码')
 
     if not User.objects.filter(username=data['name']).exists():
-        err_ret = FBMsg.err_ret()
-        err_ret['msg'] = '账号不存在或已删除'
-        err_ret['ip'] = ip
-        err_ret['data'] = {'name': data['name']}
-        return JsonResponse(err_ret)
+        return _login_error(ip, data['name'], '账号不存在或已删除')
 
     user = auth.authenticate(username=data['name'], password=data['password'])
     if user is None or not user.is_active:
-        err_ret = FBMsg.err_ret()
-        err_ret['msg'] = '密码错误或账号已停用'
-        err_ret['ip'] = ip
-        err_ret['data'] = {'name': data['name']}
-        return JsonResponse(err_ret)
+        return _login_error(ip, data['name'], '密码错误或账号已停用')
 
     user_detail = Users.objects.filter(user_id=user.id, is_delete=False).first()
     if not user_detail:
-        err_ret = FBMsg.err_ret()
-        err_ret['msg'] = '账号资料已删除，无法登录'
-        err_ret['ip'] = ip
-        err_ret['data'] = {'name': data['name']}
-        return JsonResponse(err_ret)
+        return _login_error(ip, data['name'], '账号资料已删除，无法登录')
 
     staff_obj = staff.objects.filter(
         openid=user_detail.openid,
@@ -53,17 +51,9 @@ def login(request, *args, **kwargs):
         is_delete=False,
     ).first()
     if not staff_obj:
-        err_ret = FBMsg.err_ret()
-        err_ret['msg'] = '员工账号已删除，无法登录'
-        err_ret['ip'] = ip
-        err_ret['data'] = {'name': data['name']}
-        return JsonResponse(err_ret)
+        return _login_error(ip, data['name'], '员工账号已删除，无法登录')
     if staff_obj.is_lock:
-        err_ret = FBMsg.err_ret()
-        err_ret['msg'] = '账号已锁定，请联系总管/管理员'
-        err_ret['ip'] = ip
-        err_ret['data'] = {'name': data['name']}
-        return JsonResponse(err_ret)
+        return _login_error(ip, data['name'], '账号已锁定，请联系总管/管理员')
 
     # 单设备互锁：每次登录刷新会话令牌，旧设备失效
     session_token = secrets.token_urlsafe(32)

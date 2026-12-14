@@ -45,3 +45,17 @@ class LoginCsrfTests(TestCase):
         self.assertGreaterEqual(len(response.json()['data']['session']), 40)
         profile = Users.objects.get(name='csrf-login')
         self.assertEqual(profile.t_code, response.json()['data']['session'])
+
+    def test_login_missing_user_returns_clear_error(self):
+        client = Client(enforce_csrf_checks=True)
+        client.get('/')
+        response = client.post(
+            '/login/',
+            data=json.dumps({'name': 'no-such-user-xyz', 'password': 'whatever'}),
+            content_type='application/json',
+            HTTP_X_CSRFTOKEN=client.cookies['csrftoken'].value,
+        )
+        self.assertEqual(response.status_code, 400)
+        body = response.json()
+        self.assertEqual(body['detail'], '账号不存在或已删除')
+        self.assertEqual(body['msg'], '账号不存在或已删除')

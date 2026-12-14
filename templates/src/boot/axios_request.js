@@ -28,19 +28,44 @@ function errorText (value) {
   return ''
 }
 
-function notifyRequestError (error) {
+function isLoginRequest (error) {
+  const url = String((error && error.config && error.config.url) || '')
+  return /(^|\/)login\/?(\?|$)/.test(url)
+}
+
+function notifyRequestError (error, options = {}) {
+  // 登录页自己展示文案，避免拦截器再弹一次「未知错误」
+  if (options.skipLogin || isLoginRequest(error)) {
+    return
+  }
   const response = error && error.response
   const data = response && response.data
-  let message = errorText(data && (data.detail || data.msg || data.non_field_errors))
+  let message = ''
+  if (typeof data === 'string') {
+    // Django CSRF/HTML 错误页：不要把整页 HTML 当提示
+    if (!/<html/i.test(data)) message = data.trim()
+  } else {
+    message = errorText(data && (data.detail || data.msg || data.non_field_errors || data.error))
+  }
   if (!message && response && response.status) {
     const key = 'notice.' + response.status
-    message = i18n.te(key) ? i18n.t(key) : i18n.t('notice.unknow_error')
+    message = i18n.te(key) ? i18n.t(key) : ''
   }
   if (!message && error && (error.code === 'ECONNABORTED' || /timeout|network error/i.test(error.message || ''))) {
     message = i18n.t('notice.network_error')
   }
+  if (!message && error && error.message && !/^request failed with status code/i.test(error.message)) {
+    message = error.message
+  }
   if (!message) message = i18n.t('notice.unknow_error')
   Notify.create({ message, icon: 'close', color: 'negative', timeout: 3000, group: true })
+}
+
+function authGateOpen () {
+  const auth = LocalStorage.getItem('auth')
+  const login = SessionStorage.getItem('axios_check')
+  // 仅 '1'/'true' 视为登录中放行；历史代码曾写入字符串 'false'（truthy）导致误放行
+  return auth === '1' || auth === 1 || login === '1' || login === 'true' || login === true
 }
 
 const axiosInstance = axios.create({
@@ -72,9 +97,7 @@ const axiosFile = axios.create({
 
 axiosInstanceAuth.interceptors.request.use(
   function (config) {
-    const auth = LocalStorage.getItem('auth')
-    const login = SessionStorage.getItem('axios_check')
-    if (auth || login) {
+    if (authGateOpen()) {
       if (!(typeof FormData !== 'undefined' && config.data instanceof FormData)) {
         config.headers.post['Content-Type'] = 'application/json, charset="utf-8"'
       }
@@ -88,10 +111,10 @@ axiosInstanceAuth.interceptors.request.use(
         Loading.show()
       }
       return config
-    } else {
-      Loading.hide()
-      Bus.$emit('needLogin', true)
     }
+    Loading.hide()
+    Bus.$emit('needLogin', true)
+    return Promise.reject(new Error(i18n.t('notice.loginerror')))
   },
   function (error) {
     Loading.hide()
@@ -176,9 +199,7 @@ axiosInstanceAuth.interceptors.response.use(
 
 axiosInstanceAuthScan.interceptors.request.use(
   function (config) {
-    const auth = LocalStorage.getItem('auth')
-    const login = SessionStorage.getItem('axios_check')
-    if (auth || login) {
+    if (authGateOpen()) {
       config.headers.post['Content-Type'] = 'application/json, charset="utf-8"'
       config.headers.patch['Content-Type'] = 'application/json, charset="utf-8"'
       config.headers.put['Content-Type'] = 'application/json, charset="utf-8"'
@@ -190,10 +211,10 @@ axiosInstanceAuthScan.interceptors.request.use(
         Loading.show()
       }
       return config
-    } else {
-      Loading.hide()
-      Bus.$emit('needLogin', true)
     }
+    Loading.hide()
+    Bus.$emit('needLogin', true)
+    return Promise.reject(new Error(i18n.t('notice.loginerror')))
   },
   function (error) {
     Loading.hide()
@@ -269,17 +290,15 @@ axiosInstance.interceptors.response.use(
 
 axiosInstanceVersion.interceptors.request.use(
   function (config) {
-    const auth = LocalStorage.getItem('auth')
-    const login = SessionStorage.getItem('axios_check')
-    if (auth || login) {
+    if (authGateOpen()) {
       if (config.method === 'post' || config.method === 'patch' || config.method === 'put' || config.method === 'delete') {
         Loading.show()
       }
       return config
-    } else {
-      Loading.hide()
-      Bus.$emit('needLogin', true)
     }
+    Loading.hide()
+    Bus.$emit('needLogin', true)
+    return Promise.reject(new Error(i18n.t('notice.loginerror')))
   },
   function (error) {
     Loading.hide()
@@ -300,9 +319,7 @@ axiosInstanceVersion.interceptors.response.use(
 
 axiosFile.interceptors.request.use(
   function (config) {
-    const auth = LocalStorage.getItem('auth')
-    const login = SessionStorage.getItem('axios_check')
-    if (auth || login) {
+    if (authGateOpen()) {
       config.headers.get['Content-Type'] = 'application/vnd.ms-excel'
       config.headers.token = LocalStorage.getItem('openid')
       config.headers.operator = LocalStorage.getItem('login_id')
@@ -312,10 +329,10 @@ axiosFile.interceptors.request.use(
         Loading.show()
       }
       return config
-    } else {
-      Loading.hide()
-      Bus.$emit('needLogin', true)
     }
+    Loading.hide()
+    Bus.$emit('needLogin', true)
+    return Promise.reject(new Error(i18n.t('notice.loginerror')))
   },
   function (error) {
     Loading.hide()
