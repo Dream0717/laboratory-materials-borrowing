@@ -37,8 +37,8 @@ export default function (/* { store, ssrContext } */) {
 
   Router.beforeEach((to, from, next) => {
     const isAuthenticated = LocalStorage.getItem('auth') === '1' && Boolean(LocalStorage.getItem('openid'))
-    // 未登录仅可浏览库存台账（与登录后同一页），其余入口统一回库存
-    const guestAllowed = ['stocklist', 'web_index']
+    // 未登录可浏览库存台账与关于页，其余入口统一回库存
+    const guestAllowed = ['stocklist', 'web_index', 'about']
     if (!isAuthenticated && !guestAllowed.includes(to.name)) {
       return next({ name: 'stocklist' })
     }
