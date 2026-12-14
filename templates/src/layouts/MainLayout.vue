@@ -282,6 +282,21 @@
     >
       <router-view />
     </q-page-container>
+    <q-dialog v-model="updateNoticeOpen" persistent>
+      <q-card style="min-width: 320px; max-width: 520px">
+        <q-card-section>
+          <div class="text-h6">{{ $t('about.update_title') }}</div>
+          <div class="text-caption text-grey">V1.0</div>
+        </q-card-section>
+        <q-card-section class="q-pt-none">
+          <div style="white-space: pre-line; line-height: 1.7">{{ $t('about.intro') }}</div>
+        </q-card-section>
+        <q-card-actions align="right">
+          <q-btn flat :label="$t('about.update_today')" color="primary" @click="dismissUpdateToday" />
+          <q-btn unelevated :label="$t('about.update_never')" color="primary" @click="dismissUpdateNever" />
+        </q-card-actions>
+      </q-card>
+    </q-dialog>
     <q-dialog
       v-model="login"
       transition-show="jump-down"
@@ -507,6 +522,7 @@ export default {
       drawerleft: false,
       tab: '',
       login: false,
+      updateNoticeOpen: false,
       link: '',
       login_name: '',
       login_id: 0,
@@ -815,6 +831,28 @@ export default {
       this.notifyTimer = setInterval(() => {
         this.loadNotifyCounts()
       }, 30000)
+    },
+    todayKey () {
+      const d = new Date()
+      const pad = n => String(n).padStart(2, '0')
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+    },
+    shouldShowUpdateNotice () {
+      if (LocalStorage.getItem('update_notice_never') === '1') return false
+      if (LocalStorage.getItem('update_notice_hide_date') === this.todayKey()) return false
+      return true
+    },
+    maybeOpenUpdateNotice () {
+      this.updateNoticeOpen = this.shouldShowUpdateNotice()
+    },
+    dismissUpdateToday () {
+      LocalStorage.set('update_notice_hide_date', this.todayKey())
+      this.updateNoticeOpen = false
+    },
+    dismissUpdateNever () {
+      LocalStorage.set('update_notice_never', '1')
+      LocalStorage.remove('update_notice_hide_date')
+      this.updateNoticeOpen = false
     }
   },
   created () {
@@ -842,6 +880,9 @@ export default {
     Bus.$on('needLogin', (val) => {
       _this.isLoggedIn()
     })
+    this.$nextTick(() => {
+      this.maybeOpenUpdateNotice()
+    })
   },
   updated () {
   },
@@ -862,6 +903,9 @@ export default {
 }
 .tabs .absolute-bottom {
   bottom: 8px;
+}
+.main-page {
+  overflow: auto;
 }
 .form-stack {
   display: flex;
