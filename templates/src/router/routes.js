@@ -90,6 +90,11 @@ const routes = [{
       path: 'emailsystem',
       name: 'emailsystem',
       component: () => import('pages/staff/emailsystem.vue')
+    },
+    {
+      path: 'about',
+      name: 'about',
+      component: () => import('pages/about.vue')
     }
   ]
 }]

@@ -79,6 +79,7 @@ export default {
     warehouse: '仓库设置',
     staff: '用户管理',
     email_system: '邮箱系统',
+    about: '关于',
     driver: '司机管理',
     customerdn: '客户订单',
     supplierasn: '供应商订单',
@@ -903,5 +904,21 @@ export default {
     503: '服务不可用(503)',
     504: '网络超时(504)',
     505: 'HTTP版本不受支持(505)'
+  },
+  about: {
+    title: '关于本系统',
+    subtitle: '版本与基本信息',
+    product: '系统名称',
+    version: '当前版本',
+    vendor: '所属单位',
+    intro_title: '系统简介',
+    intro: '本系统用于实验室物料的台账管理与借用归还，支持押金审批、延期提醒、转销申请等业务流程。未登录可查询库存；登录并经管理员确认后可办理借用及相关业务。',
+    features_title: '主要功能',
+    feature_1: '物料台账查询与入库管理',
+    feature_2: '扫码/条码定位借用与归还',
+    feature_3: '押金截图确认与管理员审批',
+    feature_4: '到期邮件提醒与延期申请',
+    feature_5: '转销申请、操作日志与用户权限管理',
+    footer: 'HIKROBOT 海康机器人 · 实验室物料借用系统 V1.0'
   }
 }

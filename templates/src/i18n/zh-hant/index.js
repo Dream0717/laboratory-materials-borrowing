@@ -84,6 +84,7 @@ export default {
     warehouse: '倉庫設置',
     staff: '用戶管理',
     email_system: '郵箱系統',
+    about: '關於',
     driver: '司機管理',
     customerdn: '客戶訂單',
     supplierasn: '供應商訂單',
@@ -909,5 +910,21 @@ export default {
     503: '服務不可用(503)',
     504: '網絡超時(504)',
     505: 'HTTP版本不受支持(505)'
+  },
+  about: {
+    title: '關於本系統',
+    subtitle: '版本與基本資訊',
+    product: '系統名稱',
+    version: '當前版本',
+    vendor: '所屬單位',
+    intro_title: '系統簡介',
+    intro: '本系統用於實驗室物料的台帳管理與借用歸還，支援押金審批、延期提醒、轉銷申請等業務流程。未登入可查詢庫存；登入並經管理員確認後可辦理借用及相關業務。',
+    features_title: '主要功能',
+    feature_1: '物料台帳查詢與入庫管理',
+    feature_2: '掃碼/條碼定位借用與歸還',
+    feature_3: '押金截圖確認與管理員審批',
+    feature_4: '到期郵件提醒與延期申請',
+    feature_5: '轉銷申請、操作日誌與用戶權限管理',
+    footer: 'HIKROBOT 海康機器人 · 實驗室物料借用系統 V1.0'
   }
 }

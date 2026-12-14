@@ -84,6 +84,7 @@ export default {
     warehouse: 'Warehouse',
     staff: 'Staff',
     email_system: 'Email System',
+    about: 'About',
     driver: 'Driver',
     customerdn: 'Customer DN',
     supplierasn: 'Supplieer ASN',
@@ -904,5 +905,21 @@ export default {
     503: 'Service unavailable (503)',
     504: 'Network timeout (504)',
     505: 'HTTP version is not supported (505)'
+  },
+  about: {
+    title: 'About',
+    subtitle: 'Version and basic information',
+    product: 'Product',
+    version: 'Version',
+    vendor: 'Organization',
+    intro_title: 'Overview',
+    intro: 'This system manages laboratory material inventory and borrowing workflows, including deposit approval, due reminders, and resale requests. Guests can browse stock; signed-in approved users can borrow and process related tasks.',
+    features_title: 'Main features',
+    feature_1: 'Material catalog and inbound management',
+    feature_2: 'Barcode-based borrow and return',
+    feature_3: 'Deposit screenshot confirmation and admin approval',
+    feature_4: 'Due email reminders and extension requests',
+    feature_5: 'Resale requests, operation logs, and role management',
+    footer: 'HIKROBOT · Laboratory Materials Borrowing System V1.0'
   }
 }

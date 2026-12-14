@@ -131,130 +131,147 @@
       bordered
       content-class="bg-grey-3 shadow-24"
     >
-      <q-scroll-area class="fit" style="overflow-y: auto">
-        <q-list>
+      <div class="column fit">
+        <q-scroll-area class="col" style="overflow-y: auto">
+          <q-list>
+            <q-item
+              clickable
+              :to="{ name: 'stocklist' }"
+              @click="linkChange('stock')"
+              v-ripple
+              exact
+              :active="link === 'stock' && link !== ''"
+              :class="{ 'my-menu-link': link === 'stock' && link !== '' }"
+            >
+              <q-item-section avatar
+                ><q-icon name="multiline_chart"
+              /></q-item-section>
+              <q-item-section>{{ stockMenuLabel }}</q-item-section>
+              <q-item-section v-if="authin === '1' && notifyCounts.deposit_apply_pending > 0" side>
+                <q-badge color="red">{{ notifyCounts.deposit_apply_pending }}</q-badge>
+              </q-item-section>
+            </q-item>
+            <q-item
+              v-if="authin === '1'"
+              clickable
+              :to="{ name: 'labmyborrow' }"
+              @click="linkChange('labborrow')"
+              v-ripple
+              exact
+              :active="link === 'labborrow' && link !== ''"
+              :class="{ 'my-menu-link': link === 'labborrow' && link !== '' }"
+            >
+              <q-item-section avatar><q-icon name="science" /></q-item-section>
+              <q-item-section>{{ $t("menuItem.labborrow") }}</q-item-section>
+              <q-item-section v-if="labborrowBadge > 0" side>
+                <q-badge color="red">{{ labborrowBadge }}</q-badge>
+              </q-item-section>
+            </q-item>
+            <q-item
+              v-if="authin === '1' && canSeeTodoMenu"
+              clickable
+              :to="{ name: 'todo' }"
+              @click="linkChange('todo')"
+              v-ripple
+              exact
+              :active="link === 'todo' && link !== ''"
+              :class="{ 'my-menu-link': link === 'todo' && link !== '' }"
+            >
+              <q-item-section avatar><q-icon name="checklist" /></q-item-section>
+              <q-item-section>{{ $t("menuItem.todo") }}</q-item-section>
+              <q-item-section v-if="notifyCounts.todo_pending > 0" side>
+                <q-badge color="red">{{ notifyCounts.todo_pending }}</q-badge>
+              </q-item-section>
+            </q-item>
+            <q-item
+              v-if="authin === '1' && canSeeSuggestionMenu"
+              clickable
+              :to="{ name: 'suggestion' }"
+              @click="linkChange('suggestion')"
+              v-ripple
+              exact
+              :active="link === 'suggestion' && link !== ''"
+              :class="{ 'my-menu-link': link === 'suggestion' && link !== '' }"
+            >
+              <q-item-section avatar><q-icon name="lightbulb" /></q-item-section>
+              <q-item-section>{{ $t("menuItem.suggestion") }}</q-item-section>
+            </q-item>
+            <q-separator v-if="authin === '1' && (canSeeStaffMenu || canSeeApplyMenu || canSeeOpLog)" />
+            <q-item
+              v-if="authin === '1' && canSeeStaffMenu"
+              clickable
+              :to="{ name: 'stafflist' }"
+              @click="linkChange('staff')"
+              v-ripple
+              exact
+              :active="link === 'staff' && link !== ''"
+              :class="{ 'my-menu-link': link === 'staff' && link !== '' }"
+            >
+              <q-item-section avatar
+                ><q-icon name="assignment_ind"
+              /></q-item-section>
+              <q-item-section>{{ $t("menuItem.staff") }}</q-item-section>
+            </q-item>
+            <q-item
+              v-if="authin === '1' && canSeeApplyMenu"
+              clickable
+              :to="{ name: 'registerapprove' }"
+              @click="linkChange('registerapprove')"
+              v-ripple
+              exact
+              :active="link === 'registerapprove' && link !== ''"
+              :class="{ 'my-menu-link': link === 'registerapprove' && link !== '' }"
+            >
+              <q-item-section avatar><q-icon name="how_to_reg" /></q-item-section>
+              <q-item-section>{{ $t("menuItem.register_approve") }}</q-item-section>
+              <q-item-section v-if="notifyCounts.register_pending > 0" side>
+                <q-badge color="red">{{ notifyCounts.register_pending }}</q-badge>
+              </q-item-section>
+            </q-item>
+            <q-item
+              v-if="authin === '1' && canSeeOpLog"
+              clickable
+              :to="{ name: 'oplog' }"
+              @click="linkChange('oplog')"
+              v-ripple
+              exact
+              :active="link === 'oplog' && link !== ''"
+              :class="{ 'my-menu-link': link === 'oplog' && link !== '' }"
+            >
+              <q-item-section avatar><q-icon name="history" /></q-item-section>
+              <q-item-section>{{ $t("menuItem.oplog") }}</q-item-section>
+            </q-item>
+            <q-item
+              v-if="authin === '1' && canSeeEmailSystem"
+              clickable
+              :to="{ name: 'emailsystem' }"
+              @click="linkChange('emailsystem')"
+              v-ripple
+              exact
+              :active="link === 'emailsystem' && link !== ''"
+              :class="{ 'my-menu-link': link === 'emailsystem' && link !== '' }"
+            >
+              <q-item-section avatar><q-icon name="outgoing_mail" /></q-item-section>
+              <q-item-section>{{ $t("menuItem.email_system") }}</q-item-section>
+            </q-item>
+          </q-list>
+        </q-scroll-area>
+        <q-list class="q-pb-sm">
+          <q-separator />
           <q-item
             clickable
-            :to="{ name: 'stocklist' }"
-            @click="linkChange('stock')"
+            :to="{ name: 'about' }"
+            @click="linkChange('about')"
             v-ripple
             exact
-            :active="link === 'stock' && link !== ''"
-            :class="{ 'my-menu-link': link === 'stock' && link !== '' }"
+            :active="link === 'about' && link !== ''"
+            :class="{ 'my-menu-link': link === 'about' && link !== '' }"
           >
-            <q-item-section avatar
-              ><q-icon name="multiline_chart"
-            /></q-item-section>
-            <q-item-section>{{ stockMenuLabel }}</q-item-section>
-            <q-item-section v-if="authin === '1' && notifyCounts.deposit_apply_pending > 0" side>
-              <q-badge color="red">{{ notifyCounts.deposit_apply_pending }}</q-badge>
-            </q-item-section>
-          </q-item>
-          <q-item
-            v-if="authin === '1'"
-            clickable
-            :to="{ name: 'labmyborrow' }"
-            @click="linkChange('labborrow')"
-            v-ripple
-            exact
-            :active="link === 'labborrow' && link !== ''"
-            :class="{ 'my-menu-link': link === 'labborrow' && link !== '' }"
-          >
-            <q-item-section avatar><q-icon name="science" /></q-item-section>
-            <q-item-section>{{ $t("menuItem.labborrow") }}</q-item-section>
-            <q-item-section v-if="labborrowBadge > 0" side>
-              <q-badge color="red">{{ labborrowBadge }}</q-badge>
-            </q-item-section>
-          </q-item>
-          <q-item
-            v-if="authin === '1' && canSeeTodoMenu"
-            clickable
-            :to="{ name: 'todo' }"
-            @click="linkChange('todo')"
-            v-ripple
-            exact
-            :active="link === 'todo' && link !== ''"
-            :class="{ 'my-menu-link': link === 'todo' && link !== '' }"
-          >
-            <q-item-section avatar><q-icon name="checklist" /></q-item-section>
-            <q-item-section>{{ $t("menuItem.todo") }}</q-item-section>
-            <q-item-section v-if="notifyCounts.todo_pending > 0" side>
-              <q-badge color="red">{{ notifyCounts.todo_pending }}</q-badge>
-            </q-item-section>
-          </q-item>
-          <q-item
-            v-if="authin === '1' && canSeeSuggestionMenu"
-            clickable
-            :to="{ name: 'suggestion' }"
-            @click="linkChange('suggestion')"
-            v-ripple
-            exact
-            :active="link === 'suggestion' && link !== ''"
-            :class="{ 'my-menu-link': link === 'suggestion' && link !== '' }"
-          >
-            <q-item-section avatar><q-icon name="lightbulb" /></q-item-section>
-            <q-item-section>{{ $t("menuItem.suggestion") }}</q-item-section>
-          </q-item>
-          <q-separator v-if="authin === '1' && (canSeeStaffMenu || canSeeApplyMenu || canSeeOpLog)" />
-          <q-item
-            v-if="authin === '1' && canSeeStaffMenu"
-            clickable
-            :to="{ name: 'stafflist' }"
-            @click="linkChange('staff')"
-            v-ripple
-            exact
-            :active="link === 'staff' && link !== ''"
-            :class="{ 'my-menu-link': link === 'staff' && link !== '' }"
-          >
-            <q-item-section avatar
-              ><q-icon name="assignment_ind"
-            /></q-item-section>
-            <q-item-section>{{ $t("menuItem.staff") }}</q-item-section>
-          </q-item>
-          <q-item
-            v-if="authin === '1' && canSeeApplyMenu"
-            clickable
-            :to="{ name: 'registerapprove' }"
-            @click="linkChange('registerapprove')"
-            v-ripple
-            exact
-            :active="link === 'registerapprove' && link !== ''"
-            :class="{ 'my-menu-link': link === 'registerapprove' && link !== '' }"
-          >
-            <q-item-section avatar><q-icon name="how_to_reg" /></q-item-section>
-            <q-item-section>{{ $t("menuItem.register_approve") }}</q-item-section>
-            <q-item-section v-if="notifyCounts.register_pending > 0" side>
-              <q-badge color="red">{{ notifyCounts.register_pending }}</q-badge>
-            </q-item-section>
-          </q-item>
-          <q-item
-            v-if="authin === '1' && canSeeOpLog"
-            clickable
-            :to="{ name: 'oplog' }"
-            @click="linkChange('oplog')"
-            v-ripple
-            exact
-            :active="link === 'oplog' && link !== ''"
-            :class="{ 'my-menu-link': link === 'oplog' && link !== '' }"
-          >
-            <q-item-section avatar><q-icon name="history" /></q-item-section>
-            <q-item-section>{{ $t("menuItem.oplog") }}</q-item-section>
-          </q-item>
-          <q-item
-            v-if="authin === '1' && canSeeEmailSystem"
-            clickable
-            :to="{ name: 'emailsystem' }"
-            @click="linkChange('emailsystem')"
-            v-ripple
-            exact
-            :active="link === 'emailsystem' && link !== ''"
-            :class="{ 'my-menu-link': link === 'emailsystem' && link !== '' }"
-          >
-            <q-item-section avatar><q-icon name="outgoing_mail" /></q-item-section>
-            <q-item-section>{{ $t("menuItem.email_system") }}</q-item-section>
+            <q-item-section avatar><q-icon name="info" /></q-item-section>
+            <q-item-section>{{ $t("menuItem.about") }}</q-item-section>
           </q-item>
         </q-list>
-      </q-scroll-area>
+      </div>
     </q-drawer>
     <q-page-container
       class="main-page"
