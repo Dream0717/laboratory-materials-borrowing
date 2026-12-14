@@ -179,6 +179,7 @@ class BorrowModel(models.Model):
     approve_remark = models.CharField(max_length=512, blank=True, default='', verbose_name='审批意见')
     return_remark = models.CharField(max_length=512, blank=True, default='', verbose_name='归还验收备注')
     refund_amount = models.DecimalField(max_digits=12, decimal_places=2, default=0, verbose_name='退还金额')
+    refund_confirmed = models.BooleanField(default=False, verbose_name='借用人已确认押金到账')
     extend_count = models.IntegerField(default=0, verbose_name='延期次数')
     extend_requested_days = models.IntegerField(default=0, verbose_name='申请延期天数')
     extend_request_status = models.CharField(max_length=16, default='', blank=True, verbose_name='延期申请状态')

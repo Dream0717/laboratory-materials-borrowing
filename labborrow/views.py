@@ -447,9 +447,8 @@ class MaterialViewSet(viewsets.ModelViewSet):
                     label = f'未提交押金（{bname}）'
                 elif borrow_status == 'pending_approve':
                     label = f'待审批（{bname}）'
-                elif borrow_status == 'pending_return':
-                    label = f'待验收归还（{bname}）'
-                elif borrow_status == 'borrowed':
+                elif borrow_status in ('borrowed', 'pending_return'):
+                    # 管理员同意归还前，库存侧仍显示借用中（设备未入库）
                     label = f'被{bname}借用'
             elif borrower_name and m.status in ('borrowed', 'pending_borrow', 'pending_return'):
                 label = f'被{borrower_name}借用'
@@ -923,9 +922,14 @@ class BorrowViewSet(viewsets.ModelViewSet):
             raise APIException({'detail': '序列号与借用物料不一致'})
         if not scan_code and not serial_no:
             raise APIException({'detail': '请确认序列号后提交归还'})
+        # 仅标记借用单待验收；物料仍保持 borrowed，管理员确认后才入库
+        material = MaterialModel.objects.filter(id=order.material_id, openid=order.openid, is_delete=False).first()
         order.status = 'pending_return'
         order.return_remark = str(request.data.get('return_remark') or '')
-        order.save()
+        order.save(update_fields=['status', 'return_remark', 'update_time'])
+        if material and material.status != 'borrowed':
+            material.status = 'borrowed'
+            material.save(update_fields=['status', 'update_time'])
         data = BorrowSerializer(order).data
         if not request_is_manager(request):
             data = strip_barcode_fields(data)
@@ -947,12 +951,46 @@ class BorrowViewSet(viewsets.ModelViewSet):
             order.return_remark = str(request.data.get('return_remark') or order.return_remark)
             order.refund_amount = Decimal(str(refund if refund is not None else order.deposit_amount))
             order.deposit_status = 'refunded' if order.refund_amount >= order.deposit_amount else 'partial_refund'
+            order.refund_confirmed = False
             order.approve_by = order.approve_by or operator_name(request)
             order.save()
+            # 管理员同意归还后，设备才入库
             if material:
                 material.status = 'in_stock'
                 material.save(update_fields=['status', 'update_time'])
         return Response(BorrowSerializer(order).data, status=200)
+
+    @action(detail=True, methods=['post'], url_path='confirm_refund_received')
+    def confirm_refund_received(self, request, pk=None):
+        """借用人确认退还押金已到账。"""
+        order = self.get_object()
+        if order.openid != request.auth.openid:
+            raise APIException({'detail': '不能操作不属于你的数据'})
+        actor = None
+        try:
+            from staff.apply_views import actor_staff
+            actor = actor_staff(request)
+        except Exception:
+            actor = None
+        if not request_is_manager(request):
+            staff_id = actor.id if actor else 0
+            aliases = operator_aliases(request)
+            ok = False
+            if staff_id and order.borrower_staff_id == staff_id:
+                ok = True
+            if order.borrower_name and order.borrower_name in aliases:
+                ok = True
+            if not ok:
+                raise APIException({'detail': '只能确认本人的押金到账'})
+        if order.status != 'returned':
+            raise APIException({'detail': '仅已归还单据可确认押金到账'})
+        if order.deposit_status not in ('refunded', 'partial_refund'):
+            raise APIException({'detail': '管理员尚未退还押金'})
+        if order.refund_confirmed:
+            return Response({'detail': '已确认过押金到账', **BorrowSerializer(order).data}, status=200)
+        order.refund_confirmed = True
+        order.save(update_fields=['refund_confirmed', 'update_time'])
+        return Response({'detail': '已确认押金到账', **BorrowSerializer(order).data}, status=200)
 
     @action(detail=True, methods=['post'], url_path='extend')
     def extend_due(self, request, pk=None):

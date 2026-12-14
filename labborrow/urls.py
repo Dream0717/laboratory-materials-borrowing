@@ -47,6 +47,9 @@ urlpatterns = [
     re_path(r'^borrow/(?P<pk>\d+)/confirm_return/$', views.BorrowViewSet.as_view({
         'post': 'confirm_return',
     }), name='lab_borrow_confirm_return'),
+    re_path(r'^borrow/(?P<pk>\d+)/confirm_refund_received/$', views.BorrowViewSet.as_view({
+        'post': 'confirm_refund_received',
+    }), name='lab_borrow_confirm_refund_received'),
     re_path(r'^borrow/(?P<pk>\d+)/extend/$', views.BorrowViewSet.as_view({
         'post': 'extend_due',
     }), name='lab_borrow_extend'),

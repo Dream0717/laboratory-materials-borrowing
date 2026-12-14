@@ -44,60 +44,71 @@
             <q-td key="status" :props="props" class="text-center">{{ statusLabel(props.row.status) }}</q-td>
             <q-td key="deposit_amount" :props="props" class="text-right">{{ props.row.deposit_amount }}</q-td>
             <q-td key="action" :props="props" class="text-center" style="min-width: 220px">
-              <q-btn dense flat color="primary" class="q-ma-xs" :label="$t('labborrow.view_detail')" @click="openDetail(props.row)" />
-              <template v-if="!isDetailView">
+              <template v-if="!isDetailView && props.row.need_refund_confirm">
                 <q-btn
-                  v-if="['pending_deposit','rejected'].includes(props.row.status)"
                   dense
-                  color="primary"
+                  color="positive"
                   class="q-ma-xs"
-                  :label="$t('labborrow.submit_deposit')"
-                  @click="openDeposit(props.row)"
+                  :label="$t('labborrow.confirm_refund_received')"
+                  @click="openRefundDetail(props.row)"
                 />
-                <q-btn
-                  v-if="props.row.status === 'borrowed' && !props.row.is_group"
-                  dense
-                  color="secondary"
-                  class="q-ma-xs"
-                  :label="$t('labborrow.request_return')"
-                  @click="requestReturn(props.row.primary)"
-                />
-                <q-btn
-                  v-if="props.row.status === 'borrowed' && props.row.is_group"
-                  dense
-                  color="secondary"
-                  class="q-ma-xs"
-                  :label="$t('labborrow.request_return')"
-                  @click="requestReturnGroup(props.row)"
-                />
-                <q-btn
-                  v-if="props.row.status === 'borrowed'"
-                  dense
-                  outline
-                  color="primary"
-                  class="q-ma-xs"
-                  :label="props.row.extend_request_status === 'pending' ? $t('labborrow.extend_pending') : $t('labborrow.extend')"
-                  :disable="props.row.extend_request_status === 'pending'"
-                  @click="extendDueGroup(props.row)"
-                />
-                <q-btn
-                  v-if="props.row.status === 'borrowed'"
-                  dense
-                  outline
-                  color="deep-orange"
-                  class="q-ma-xs"
-                  :label="$t('labborrow.resale')"
-                  @click="openBorrowResale(props.row)"
-                />
-                <q-btn
-                  v-if="['pending_deposit','pending_approve','rejected'].includes(props.row.status)"
-                  dense
-                  flat
-                  color="negative"
-                  class="q-ma-xs"
-                  :label="$t('labborrow.cancel')"
-                  @click="cancelGroup(props.row)"
-                />
+              </template>
+              <template v-else>
+                <q-btn dense flat color="primary" class="q-ma-xs" :label="$t('labborrow.view_detail')" @click="openDetail(props.row)" />
+                <template v-if="!isDetailView">
+                  <q-btn
+                    v-if="['pending_deposit','rejected'].includes(props.row.status)"
+                    dense
+                    color="primary"
+                    class="q-ma-xs"
+                    :label="$t('labborrow.submit_deposit')"
+                    @click="openDeposit(props.row)"
+                  />
+                  <q-btn
+                    v-if="props.row.status === 'borrowed' && !props.row.is_group"
+                    dense
+                    color="secondary"
+                    class="q-ma-xs"
+                    :label="$t('labborrow.request_return')"
+                    @click="requestReturn(props.row.primary)"
+                  />
+                  <q-btn
+                    v-if="props.row.status === 'borrowed' && props.row.is_group"
+                    dense
+                    color="secondary"
+                    class="q-ma-xs"
+                    :label="$t('labborrow.request_return')"
+                    @click="requestReturnGroup(props.row)"
+                  />
+                  <q-btn
+                    v-if="props.row.status === 'borrowed'"
+                    dense
+                    outline
+                    color="primary"
+                    class="q-ma-xs"
+                    :label="props.row.extend_request_status === 'pending' ? $t('labborrow.extend_pending') : $t('labborrow.extend')"
+                    :disable="props.row.extend_request_status === 'pending'"
+                    @click="extendDueGroup(props.row)"
+                  />
+                  <q-btn
+                    v-if="props.row.status === 'borrowed'"
+                    dense
+                    outline
+                    color="deep-orange"
+                    class="q-ma-xs"
+                    :label="$t('labborrow.resale')"
+                    @click="openBorrowResale(props.row)"
+                  />
+                  <q-btn
+                    v-if="['pending_deposit','pending_approve','rejected'].includes(props.row.status)"
+                    dense
+                    flat
+                    color="negative"
+                    class="q-ma-xs"
+                    :label="$t('labborrow.cancel')"
+                    @click="cancelGroup(props.row)"
+                  />
+                </template>
               </template>
             </q-td>
           </q-tr>
@@ -108,9 +119,9 @@
     <div v-else-if="!loading && !displayRows.length" class="text-grey q-pa-md">暂无借用申请</div>
 
     <q-dialog v-model="detailDlg">
-      <q-card style="min-width: 420px; max-width: 600px">
+      <q-card style="min-width: 420px; max-width: 640px">
         <q-card-section>
-          <div class="text-h6">{{ $t('labborrow.view_detail') }}</div>
+          <div class="text-h6">{{ detailMode === 'refund' ? $t('labborrow.confirm_refund_received') : $t('labborrow.view_detail') }}</div>
         </q-card-section>
         <q-card-section class="q-gutter-xs">
           <div><b>{{ $t('labborrow.borrow_matter') }}：</b>{{ current.borrow_matter || '-' }}</div>
@@ -124,6 +135,12 @@
             <q-badge v-if="current.borrower_changed" color="orange" class="q-ml-xs">{{ $t('labborrow.borrower_changed_badge') }}</q-badge>
           </div>
           <div v-if="current.apply_group_id"><b>{{ $t('labborrow.apply_group') }}：</b>{{ current.apply_group_id }}</div>
+          <template v-if="detailMode === 'refund'">
+            <q-separator class="q-my-sm" />
+            <div><b>{{ $t('labborrow.deposit_amount') }}合计：</b>{{ current.deposit_amount }}</div>
+            <div><b>{{ $t('labborrow.refund_amount') }}合计：</b>{{ current.refund_amount_total }}</div>
+            <div class="text-caption text-grey">{{ $t('labborrow.confirm_refund_received_tip') }}</div>
+          </template>
           <div class="q-mt-sm"><b>{{ $t('labborrow.equipment_demand') }} / {{ $t('labborrow.serial_no') }}：</b></div>
           <q-markup-table flat dense bordered>
             <thead>
@@ -131,6 +148,7 @@
                 <th class="text-left">{{ $t('labborrow.product_name') }}</th>
                 <th class="text-left">{{ $t('labborrow.serial_no') }}</th>
                 <th class="text-right">{{ $t('labborrow.deposit_amount') }}</th>
+                <th v-if="detailMode === 'refund'" class="text-right">{{ $t('labborrow.refund_amount') }}</th>
                 <th class="text-center">{{ $t('labborrow.status') }}</th>
               </tr>
             </thead>
@@ -139,13 +157,21 @@
                 <td>{{ it.product_name }}</td>
                 <td>{{ it.serial_no }}</td>
                 <td class="text-right">{{ it.deposit_amount }}</td>
+                <td v-if="detailMode === 'refund'" class="text-right">{{ it.refund_amount }}</td>
                 <td class="text-center">{{ statusLabel(it.status) }}</td>
               </tr>
             </tbody>
           </q-markup-table>
         </q-card-section>
         <q-card-actions align="right">
-          <q-btn flat :label="$t('close')" v-close-popup />
+          <q-btn flat :label="$t('close')" v-close-popup :disable="refundConfirming" />
+          <q-btn
+            v-if="detailMode === 'refund'"
+            color="positive"
+            :label="$t('labborrow.confirm_refund_received')"
+            :loading="refundConfirming"
+            @click="submitRefundReceived"
+          />
         </q-card-actions>
       </q-card>
     </q-dialog>
@@ -315,6 +341,8 @@ export default {
       returnScanRows: [],
       returnSubmitting: false,
       detailDlg: false,
+      detailMode: 'view',
+      refundConfirming: false,
       current: {},
       depositFile: null,
       depositUploading: false,
@@ -394,7 +422,14 @@ export default {
       else if (statuses.includes('pending_deposit')) status = 'pending_deposit'
       else if (statuses.includes('pending_approve')) status = 'pending_approve'
       else if (statuses.includes('borrowed')) status = 'borrowed'
+      else if (statuses.includes('pending_return')) status = 'pending_return'
       const depositSum = list.reduce((s, i) => s + Number(i.deposit_amount || 0), 0)
+      const refundSum = list.reduce((s, i) => s + Number(i.refund_amount || 0), 0)
+      const needRefundConfirm = list.some(i =>
+        i.status === 'returned' &&
+        ['refunded', 'partial_refund'].includes(i.deposit_status) &&
+        !i.refund_confirmed
+      )
       return {
         row_key: groupId || ('b-' + primary.id),
         is_group: list.length > 1,
@@ -414,8 +449,40 @@ export default {
         due_date: primary.due_date,
         status,
         extend_request_status: primary.extend_request_status || '',
-        deposit_amount: Math.round(depositSum * 100) / 100
+        deposit_amount: Math.round(depositSum * 100) / 100,
+        refund_amount_total: Math.round(refundSum * 100) / 100,
+        need_refund_confirm: needRefundConfirm
       }
+    },
+    openDetail (row) {
+      this.detailMode = 'view'
+      this.current = row
+      this.detailDlg = true
+    },
+    openRefundDetail (row) {
+      this.detailMode = 'refund'
+      this.current = row
+      this.detailDlg = true
+    },
+    submitRefundReceived () {
+      const targets = (this.current.items || [this.current.primary || this.current]).filter(i =>
+        i && i.status === 'returned' &&
+        ['refunded', 'partial_refund'].includes(i.deposit_status) &&
+        !i.refund_confirmed
+      )
+      if (!targets.length) {
+        this.detailDlg = false
+        return
+      }
+      this.refundConfirming = true
+      Promise.all(targets.map(i => postauth('labborrow/borrow/' + i.id + '/confirm_refund_received/', {}))).then(() => {
+        Notify.create({ message: this.$t('labborrow.confirm_refund_received_ok'), color: 'positive' })
+        this.detailDlg = false
+        this.refundConfirming = false
+        this.getList()
+      }).catch(() => {
+        this.refundConfirming = false
+      })
     },
     statusLabel (s) {
       // 仅借用详情对管理员展示「未提交押金」；审批页不再展示该状态
@@ -440,10 +507,6 @@ export default {
         this.loadError = (error && (error.detail || error.msg || (error.response && error.response.data && error.response.data.detail))) || this.$t('labborrow.load_borrow_failed')
         this.loading = false
       })
-    },
-    openDetail (row) {
-      this.current = row
-      this.detailDlg = true
     },
     openDeposit (row) {
       this.current = row
