@@ -68,6 +68,25 @@ function authGateOpen () {
   return auth === '1' || auth === 1 || login === '1' || login === 'true' || login === true
 }
 
+function setRequestHeader (config, key, value) {
+  // Axios 1.x: headers 是 AxiosHeaders，不再保证存在 headers.post / headers.get
+  if (!config.headers) config.headers = {}
+  if (typeof config.headers.set === 'function') {
+    config.headers.set(key, value)
+  } else {
+    config.headers[key] = value
+  }
+}
+
+function applyJsonContentType (config) {
+  const method = String(config.method || 'get').toLowerCase()
+  if (method === 'post' || method === 'patch' || method === 'put') {
+    if (!(typeof FormData !== 'undefined' && config.data instanceof FormData)) {
+      setRequestHeader(config, 'Content-Type', 'application/json; charset=utf-8')
+    }
+  }
+}
+
 const axiosInstance = axios.create({
   baseURL: baseurl
 })
@@ -98,15 +117,11 @@ const axiosFile = axios.create({
 axiosInstanceAuth.interceptors.request.use(
   function (config) {
     if (authGateOpen()) {
-      if (!(typeof FormData !== 'undefined' && config.data instanceof FormData)) {
-        config.headers.post['Content-Type'] = 'application/json, charset="utf-8"'
-      }
-      config.headers.patch['Content-Type'] = 'application/json, charset="utf-8"'
-      config.headers.put['Content-Type'] = 'application/json, charset="utf-8"'
-      config.headers.token = LocalStorage.getItem('openid')
-      config.headers.operator = LocalStorage.getItem('login_id')
-      config.headers.session = LocalStorage.getItem('session') || ''
-      config.headers.language = lang
+      applyJsonContentType(config)
+      setRequestHeader(config, 'token', LocalStorage.getItem('openid'))
+      setRequestHeader(config, 'operator', LocalStorage.getItem('login_id'))
+      setRequestHeader(config, 'session', LocalStorage.getItem('session') || '')
+      setRequestHeader(config, 'language', lang)
       if (config.method === 'post' || config.method === 'patch' || config.method === 'put' || config.method === 'delete') {
         Loading.show()
       }
@@ -200,13 +215,11 @@ axiosInstanceAuth.interceptors.response.use(
 axiosInstanceAuthScan.interceptors.request.use(
   function (config) {
     if (authGateOpen()) {
-      config.headers.post['Content-Type'] = 'application/json, charset="utf-8"'
-      config.headers.patch['Content-Type'] = 'application/json, charset="utf-8"'
-      config.headers.put['Content-Type'] = 'application/json, charset="utf-8"'
-      config.headers.token = LocalStorage.getItem('openid')
-      config.headers.operator = LocalStorage.getItem('login_id')
-      config.headers.session = LocalStorage.getItem('session') || ''
-      config.headers.language = lang
+      applyJsonContentType(config)
+      setRequestHeader(config, 'token', LocalStorage.getItem('openid'))
+      setRequestHeader(config, 'operator', LocalStorage.getItem('login_id'))
+      setRequestHeader(config, 'session', LocalStorage.getItem('session') || '')
+      setRequestHeader(config, 'language', lang)
       if (config.method === 'post' || config.method === 'patch' || config.method === 'put' || config.method === 'delete') {
         Loading.show()
       }
@@ -263,8 +276,8 @@ axiosInstanceAuthScan.interceptors.response.use(
 
 axiosInstance.interceptors.request.use(
   function (config) {
-    config.headers.post['Content-Type'] = 'application/json, charset="utf-8"'
-    config.headers.language = lang
+    applyJsonContentType(config)
+    setRequestHeader(config, 'language', lang)
     if (config.method === 'post' || config.method === 'patch' || config.method === 'put' || config.method === 'delete') {
       Loading.show()
     }
@@ -320,11 +333,11 @@ axiosInstanceVersion.interceptors.response.use(
 axiosFile.interceptors.request.use(
   function (config) {
     if (authGateOpen()) {
-      config.headers.get['Content-Type'] = 'application/vnd.ms-excel'
-      config.headers.token = LocalStorage.getItem('openid')
-      config.headers.operator = LocalStorage.getItem('login_id')
-      config.headers.session = LocalStorage.getItem('session') || ''
-      config.headers.language = lang
+      setRequestHeader(config, 'Content-Type', 'application/vnd.ms-excel')
+      setRequestHeader(config, 'token', LocalStorage.getItem('openid'))
+      setRequestHeader(config, 'operator', LocalStorage.getItem('login_id'))
+      setRequestHeader(config, 'session', LocalStorage.getItem('session') || '')
+      setRequestHeader(config, 'language', lang)
       if (config.method === 'post' || config.method === 'patch' || config.method === 'put' || config.method === 'delete') {
         Loading.show()
       }
