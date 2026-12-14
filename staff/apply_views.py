@@ -73,7 +73,9 @@ class RegisterApplyView(APIView):
         password2 = str(data.get('password2') or '')
         staff_type = normalize_role(data.get('staff_type') or '')
 
-        if apply_type not in (RegisterApplyModel.APPLY_ADMIN, RegisterApplyModel.APPLY_USER):
+        if apply_type == RegisterApplyModel.APPLY_ADMIN:
+            raise APIException({'detail': '管理员只能由 system 在员工管理中创建，不支持自助注册'})
+        if apply_type != RegisterApplyModel.APPLY_USER:
             raise APIException({'detail': '申请类型不正确'})
         if not hiklink:
             raise APIException({'detail': '请输入 HikLink 账号'})
@@ -91,11 +93,8 @@ class RegisterApplyView(APIView):
         if password1 != password2:
             raise APIException({'detail': '两次密码不一致'})
 
-        if apply_type == RegisterApplyModel.APPLY_ADMIN:
-            staff_type = ADMIN
-        else:
-            if staff_type not in USER_ROLES:
-                raise APIException({'detail': '用户职位仅可选：销售、技术'})
+        if staff_type not in USER_ROLES:
+            raise APIException({'detail': '用户职位仅可选：销售、技术'})
 
         openid = get_master_openid()
         if not openid:

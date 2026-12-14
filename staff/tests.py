@@ -19,6 +19,37 @@ class RegistrationPasswordTests(TestCase):
             staff_type=MASTER,
         )
         request = APIRequestFactory().post('/staff/apply/', {
+            'apply_type': 'user',
+            'name': 'new-user',
+            'real_name': 'New User',
+            'email': 'user@example.com',
+            'staff_type': 'Sales',
+            'password1': 'StrongPass123',
+            'password2': 'StrongPass123',
+        })
+
+        response = RegisterApplyView.as_view()(request)
+
+        self.assertEqual(response.status_code, 200)
+        application = RegisterApplyModel.objects.get(hiklink='new-user')
+        self.assertNotEqual(application.password, 'StrongPass123')
+        self.assertTrue(check_password('StrongPass123', application.password))
+
+        ensure_login_user(
+            application.hiklink,
+            application.password,
+            application.openid,
+            password_is_hashed=True,
+        )
+        self.assertIsNotNone(authenticate(username='new-user', password='StrongPass123'))
+
+    def test_admin_self_registration_is_rejected(self):
+        ListModel.objects.create(
+            openid='registration-tenant',
+            staff_name='system-owner',
+            staff_type=MASTER,
+        )
+        request = APIRequestFactory().post('/staff/apply/', {
             'apply_type': 'admin',
             'name': 'new-admin',
             'real_name': 'New Admin',
@@ -29,18 +60,9 @@ class RegistrationPasswordTests(TestCase):
 
         response = RegisterApplyView.as_view()(request)
 
-        self.assertEqual(response.status_code, 200)
-        application = RegisterApplyModel.objects.get(hiklink='new-admin')
-        self.assertNotEqual(application.password, 'StrongPass123')
-        self.assertTrue(check_password('StrongPass123', application.password))
-
-        ensure_login_user(
-            application.hiklink,
-            application.password,
-            application.openid,
-            password_is_hashed=True,
-        )
-        self.assertIsNotNone(authenticate(username='new-admin', password='StrongPass123'))
+        detail = str(response.data.get('detail') or '')
+        self.assertIn('system', detail.lower())
+        self.assertFalse(RegisterApplyModel.objects.filter(hiklink='new-admin').exists())
 
 
 class TenantCredentialAuthorizationTests(TestCase):

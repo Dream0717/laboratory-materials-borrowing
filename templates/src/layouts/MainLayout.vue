@@ -363,9 +363,6 @@
             <q-btn flat class="text-teal-4 q-mt-sm" @click="openRegister('user')">
               {{ $t("index.register_user") }}
             </q-btn>
-            <q-btn flat class="text-teal-4 q-mt-sm" @click="openRegister('admin')">
-              {{ $t("index.register_admin") }}
-            </q-btn>
           </div>
         </q-card-actions>
       </q-card>
@@ -380,7 +377,7 @@
           class="bg-light-blue-10 text-white rounded-borders"
           style="height: 50px"
         >
-          <div>{{ registerMode === 'admin' ? $t('index.register_admin') : $t('index.register_user') }}</div>
+          <div>{{ $t('index.register_user') }}</div>
           <q-space></q-space>
           <q-btn dense flat icon="close" v-close-popup>
             <q-tooltip
@@ -429,7 +426,6 @@
             @keyup.enter="Register()"
           />
           <q-select
-            v-if="registerMode === 'user'"
             dense
             outlined
             square
@@ -528,7 +524,7 @@ export default {
       login_id: 0,
       check_code: '',
       register: false,
-      registerMode: 'admin',
+      registerMode: 'user',
       registerform: {
         name: '',
         real_name: '',
@@ -621,7 +617,8 @@ export default {
       LocalStorage.remove('labborrow_cart')
     },
     openRegister (mode) {
-      this.registerMode = mode || 'admin'
+      // 管理员只能由 system 在员工管理中创建，公开注册仅开放普通用户
+      this.registerMode = 'user'
       this.registerform = {
         name: '',
         real_name: '',
@@ -768,7 +765,7 @@ export default {
         _this.$q.notify({ message: _this.$t('labborrow.email_hint'), color: 'negative', icon: 'close' })
         return
       }
-      if (_this.registerMode === 'user' && !_this.registerform.staff_type) {
+      if (!_this.registerform.staff_type) {
         _this.$q.notify({ message: _this.$t('index.user_role_required'), color: 'negative', icon: 'close' })
         return
       }
@@ -778,11 +775,11 @@ export default {
       }
       SessionStorage.remove('axios_check')
       var payload = {
-        apply_type: _this.registerMode === 'admin' ? 'admin' : 'user',
+        apply_type: 'user',
         name: _this.registerform.name,
         real_name: _this.registerform.real_name,
         email: _this.registerform.email,
-        staff_type: _this.registerMode === 'admin' ? 'Admin' : _this.registerform.staff_type,
+        staff_type: _this.registerform.staff_type,
         password1: _this.registerform.password1,
         password2: _this.registerform.password2
       }
