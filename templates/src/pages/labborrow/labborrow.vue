@@ -25,7 +25,7 @@
 
 <script>
 import { LocalStorage } from 'quasar'
-import { getauth } from 'boot/axios_request'
+import Bus from 'boot/bus.js'
 
 export default {
   name: 'Pagelabborrow',
@@ -38,8 +38,7 @@ export default {
         pending_return: 0,
         extend_pending: 0,
         resale_pending: 0
-      },
-      notifyTimer: null
+      }
     }
   },
   computed: {
@@ -59,19 +58,16 @@ export default {
     }
   },
   methods: {
-    loadNotify () {
-      if (!this.isManager) return
-      getauth('labborrow/notify_counts/').then(res => {
-        this.notify = Object.assign({}, this.notify, res || {})
-      }).catch(() => {})
+    updateNotifyCounts (counts) {
+      this.notify = Object.assign({}, this.notify, counts || {})
     }
   },
   mounted () {
-    this.loadNotify()
-    this.notifyTimer = setInterval(this.loadNotify, 30000)
+    Bus.$on('notifyCountsUpdated', this.updateNotifyCounts)
+    Bus.$emit('refreshNotifyCounts')
   },
   beforeDestroy () {
-    if (this.notifyTimer) clearInterval(this.notifyTimer)
+    Bus.$off('notifyCountsUpdated', this.updateNotifyCounts)
   }
 }
 </script>

@@ -29,37 +29,6 @@
           </div>
         </transition>
         <q-space />
-        <transition appear enter-active-class="animated zoomIn">
-          <q-btn
-            round
-            dense
-            flat
-            color="white"
-            icon="translate"
-            style="margin: 0 10px 0 10px"
-          >
-            <q-tooltip
-              content-class="bg-amber text-black shadow-4"
-              :offset="[15, 15]"
-              content-style="font-size: 12px"
-              >{{ $t("index.translate") }}</q-tooltip
-            >
-            <q-menu>
-              <q-list style="min-width: 100px">
-                <q-item
-                  clickable
-                  v-close-popup
-                  v-for="(language, index) in langOptions"
-                  :key="index"
-                  @click="langChange(language.value)"
-                >
-                  <q-item-section>{{ language.label }}</q-item-section>
-                </q-item>
-              </q-list>
-            </q-menu>
-          </q-btn>
-        </transition>
-        <q-separator vertical />
         <template v-if="authin === '1'">
           <transition appear enter-active-class="animated zoomIn">
             <q-btn-dropdown
@@ -509,13 +478,7 @@ import Bus from 'boot/bus.js'
 export default {
   data () {
     return {
-      lang: this.$i18n.locale,
       container_height: this.$q.screen.height + '' + 'px',
-      langOptions: [
-        { value: 'zh-hans', label: '中文简体' },
-        { value: 'zh-hant', label: '中文繁體' },
-        { value: 'en-US', label: 'English' }
-      ],
       title: this.$t('index.webtitle'),
       userlogin: {
         password: ''
@@ -792,15 +755,6 @@ export default {
         }
       }).catch(() => {})
     },
-    langChange (e) {
-      var _this = this
-      _this.lang = e
-      LocalStorage.set('lang', e)
-      _this.$i18n.locale = e
-      window.setTimeout(() => {
-        location.reload()
-      }, 1)
-    },
     isLoggedIn () {
       this.login = true
       this.register = false
@@ -817,11 +771,16 @@ export default {
           resale_pending: 0,
           deposit_apply_pending: 0
         }
+        Bus.$emit('notifyCountsUpdated', this.notifyCounts)
         return
       }
       getauth('labborrow/notify_counts/').then(res => {
         this.notifyCounts = Object.assign({}, this.notifyCounts, res || {})
+        Bus.$emit('notifyCountsUpdated', this.notifyCounts)
       }).catch(() => {})
+    },
+    refreshNotifyCounts () {
+      this.loadNotifyCounts()
     },
     startNotifyPolling () {
       this.loadNotifyCounts()
@@ -845,6 +804,7 @@ export default {
     } else {
       _this.clearAuthenticationStorage()
     }
+    Bus.$on('refreshNotifyCounts', this.refreshNotifyCounts)
   },
   mounted () {
     var _this = this
@@ -860,17 +820,10 @@ export default {
   },
   beforeDestroy () {
     Bus.$off('needLogin')
+    Bus.$off('refreshNotifyCounts', this.refreshNotifyCounts)
     if (this.notifyTimer) clearInterval(this.notifyTimer)
   },
-  destroyed () {
-  },
-  watch: {
-    lang (lang) {
-      var _this = this
-      LocalStorage.set('lang', lang)
-      _this.$i18n.locale = lang
-    }
-  }
+  destroyed () {}
 }
 </script>
 <style>

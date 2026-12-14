@@ -132,6 +132,7 @@
 <script>
 import { getauth, postauth, baseurl } from 'boot/axios_request'
 import { Notify, openURL } from 'quasar'
+import Bus from 'boot/bus.js'
 
 export default {
   name: 'LabApprove',
@@ -264,6 +265,7 @@ export default {
       postauth('labborrow/resale/' + row.id + '/action/', { action }).then(() => {
         Notify.create({ message: this.$t('labborrow.resale_reviewed'), color: 'positive' })
         this.getList()
+        Bus.$emit('refreshNotifyCounts')
       })
     },
     approve (row, action) {
@@ -280,6 +282,7 @@ export default {
           Notify.create({ message: (res && res.detail) || this.$t('success'), color: 'positive' })
           this.detailDlg = false
           this.getList()
+          Bus.$emit('refreshNotifyCounts')
         })
       })
     },
@@ -299,6 +302,7 @@ export default {
         }))).then(() => {
           Notify.create({ message: this.$t('success'), color: 'positive' })
           this.getList()
+          Bus.$emit('refreshNotifyCounts')
         })
       })
     },
@@ -313,6 +317,7 @@ export default {
         Promise.all(targets.map(item => postauth('labborrow/borrow/' + item.id + '/extend/action/', { action, remark }))).then(() => {
           Notify.create({ message: this.$t('labborrow.extend_processed'), color: 'positive' })
           this.getList()
+          Bus.$emit('refreshNotifyCounts')
         })
       })
     }
