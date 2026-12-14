@@ -35,6 +35,9 @@
             v-model="keyword"
             :label="$t('labborrow.stock_search')"
             clearable
+            debounce="280"
+            @input="load"
+            @clear="onSearchClear"
             @keyup.enter="load"
           >
             <template v-slot:append>
@@ -560,6 +563,10 @@ export default {
       }).catch(() => {
         this.submitting = false
       })
+    },
+    onSearchClear () {
+      this.keyword = ''
+      this.load()
     },
     load () {
       this.loading = true

@@ -128,10 +128,13 @@ export default {
       typeOptions: [],
       nameOptions: [],
       namesByType: {},
+      pricingByKey: {},
+      pricingByName: {},
       filteredTypes: [],
       filteredNames: [],
       typeInput: '',
-      nameInput: ''
+      nameInput: '',
+      pricingLocked: false
     }
   },
   computed: {
@@ -152,6 +155,8 @@ export default {
         this.typeOptions = res.types || []
         this.nameOptions = res.names || []
         this.namesByType = res.names_by_type || {}
+        this.pricingByKey = res.pricing_by_key || {}
+        this.pricingByName = res.pricing_by_name || {}
         if (res.locations && res.locations.length) this.locationOptions = res.locations
         this.filteredTypes = this.allTypes.slice()
         this.filteredNames = this.allNames.slice()
@@ -187,19 +192,44 @@ export default {
     },
     onTypePicked () {
       this.filteredNames = this.allNames.slice()
+      this.applyExistingPricing()
     },
-    onNamePicked () {},
+    onNamePicked () {
+      this.applyExistingPricing()
+    },
     commitType () {
       const v = String(this.typeInput || this.form.product_type || '').trim()
       if (!v) return
       this.form.product_type = v
+      this.applyExistingPricing()
     },
     commitName () {
       const v = String(this.nameInput || this.form.product_name || '').trim()
       if (!v) return
       this.form.product_name = v
+      this.applyExistingPricing()
+    },
+    applyExistingPricing () {
+      const t = String(this.form.product_type || '').trim()
+      const n = String(this.form.product_name || '').trim()
+      if (!n) return
+      let info = null
+      if (t) info = this.pricingByKey[t + '||' + n]
+      if (!info) info = this.pricingByName[n]
+      if (!info) {
+        this.pricingLocked = false
+        return
+      }
+      if (info.product_type && !t) {
+        this.form.product_type = info.product_type
+      }
+      this.form.valuation = Number(info.valuation || 0)
+      this.form.deposit_amount = Number(info.deposit_amount || 0)
+      this.pricingLocked = true
     },
     syncDeposit () {
+      // 已从库存带出时，手动改面价仍按比例重算押金；选中同名产品时会被 applyExistingPricing 覆盖
+      this.pricingLocked = false
       const v = Number(this.form.valuation || 0)
       this.form.deposit_amount = Math.round(v * this.depositRatio * 100) / 100
     },

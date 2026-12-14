@@ -522,10 +522,31 @@ class MaterialViewSet(viewsets.ModelViewSet):
                 names_by_type[t].append(n)
         for t in names_by_type:
             names_by_type[t] = sorted(names_by_type[t])
+        # 已有产品的面价/押金：新增同名产品时自动带出
+        pricing_by_key = {}
+        pricing_by_name = {}
+        for row in qs.order_by('-id').values('product_type', 'product_name', 'valuation', 'deposit_amount'):
+            t = (row.get('product_type') or '').strip()
+            n = (row.get('product_name') or '').strip()
+            if not n:
+                continue
+            info = {
+                'valuation': float(row.get('valuation') or 0),
+                'deposit_amount': float(row.get('deposit_amount') or 0),
+                'product_type': t,
+            }
+            if t:
+                key = '%s||%s' % (t, n)
+                if key not in pricing_by_key:
+                    pricing_by_key[key] = info
+            if n not in pricing_by_name:
+                pricing_by_name[n] = info
         return Response({
             'types': types,
             'names': names,
             'names_by_type': names_by_type,
+            'pricing_by_key': pricing_by_key,
+            'pricing_by_name': pricing_by_name,
             'locations': list(LOCATION_OPTIONS),
         }, status=200)
 
