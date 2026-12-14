@@ -175,6 +175,54 @@
       </q-card>
     </q-dialog>
 
+    <q-dialog v-model="returnDlg" persistent>
+      <q-card style="min-width: 420px; max-width: 640px">
+        <q-card-section>
+          <div class="text-h6">{{ $t('labborrow.request_return') }}</div>
+          <div class="text-caption text-grey q-mt-xs">{{ $t('labborrow.batch_return_tip', { count: returnScanRows.length }) }}</div>
+        </q-card-section>
+        <q-card-section class="q-pt-none form-stack">
+          <div
+            v-for="(row, idx) in returnScanRows"
+            :key="row.id"
+            class="row items-center q-col-gutter-sm q-mb-sm"
+          >
+            <div class="col-12 col-sm-5">
+              <div class="text-body2">{{ row.product_name }}</div>
+              <div class="text-caption text-grey">应还序列号：{{ row.serial_no || '-' }}</div>
+            </div>
+            <div class="col-12 col-sm-7">
+              <q-input
+                :ref="'returnScan_' + idx"
+                dense
+                outlined
+                stack-label
+                hide-bottom-space
+                v-model="row.scan"
+                :label="$t('labborrow.serial_no') + ' #' + (idx + 1)"
+                :hint="idx === 0 ? $t('labborrow.batch_return_scan_hint') : ''"
+                clearable
+                @keyup.enter="onReturnScanEnter(idx)"
+              />
+            </div>
+          </div>
+          <div class="text-caption text-grey">
+            {{ $t('labborrow.batch_return_partial_tip', { filled: returnFilledCount, total: returnScanRows.length }) }}
+          </div>
+        </q-card-section>
+        <q-card-actions align="right">
+          <q-btn flat :label="$t('cancel')" v-close-popup :disable="returnSubmitting" />
+          <q-btn
+            color="primary"
+            :label="$t('submit')"
+            :loading="returnSubmitting"
+            :disable="returnFilledCount < 1 || returnSubmitting"
+            @click="submitReturnScans"
+          />
+        </q-card-actions>
+      </q-card>
+    </q-dialog>
+
     <q-dialog v-model="depositDlg" persistent>
       <q-card style="min-width: 420px; max-width: 560px">
         <q-card-section>
@@ -263,6 +311,9 @@ export default {
       height: this.$q.screen.height - 280 + 'px',
       pagination: { page: 1, rowsPerPage: 30 },
       depositDlg: false,
+      returnDlg: false,
+      returnScanRows: [],
+      returnSubmitting: false,
       detailDlg: false,
       current: {},
       depositFile: null,
@@ -297,6 +348,9 @@ export default {
     }
   },
   computed: {
+    returnFilledCount () {
+      return (this.returnScanRows || []).filter(r => String(r.scan || '').trim()).length
+    },
     depositFileName () {
       return (this.depositFile && this.depositFile.name) || this.screenshotFileName || ''
     },
@@ -483,37 +537,106 @@ export default {
       })
     },
     requestReturn (row) {
-      this.$q.dialog({
-        title: this.$t('labborrow.request_return'),
-        message: `${row.product_name || ''} / ${row.serial_no || ''}\n${this.$t('labborrow.request_return_tip')}`,
-        prompt: { model: '', type: 'text', label: this.$t('labborrow.serial_no') },
-        cancel: true
-      }).onOk(serial => {
-        postauth('labborrow/borrow/' + row.id + '/request_return/', { serial_no: serial }).then(() => {
-          Notify.create({ message: this.$t('success'), color: 'positive' })
-          this.getList()
-        })
-      })
+      this.openReturnScan([row])
     },
     requestReturnGroup (group) {
       const pending = (group.items || []).filter(i => i.status === 'borrowed')
-      if (!pending.length) return
-      this.$q.dialog({
-        title: this.$t('labborrow.request_return'),
-        message: this.$t('labborrow.batch_return_tip', { count: pending.length }),
-        prompt: { model: '', type: 'text', label: this.$t('labborrow.serial_no') },
-        cancel: true
-      }).onOk(serial => {
-        const scannedCode = String(serial).trim()
-        const target = pending.find(item => item.serial_no === scannedCode || item.barcode === scannedCode)
+      this.openReturnScan(pending)
+    },
+    openReturnScan (items) {
+      const list = (items || []).filter(i => i && i.status === 'borrowed')
+      if (!list.length) return
+      this.returnScanRows = list.map(i => ({
+        id: i.id,
+        product_name: i.product_name || '',
+        serial_no: i.serial_no || '',
+        barcode: i.barcode || '',
+        scan: ''
+      }))
+      this.returnSubmitting = false
+      this.returnDlg = true
+      this.$nextTick(() => this.focusReturnScan(0))
+    },
+    focusReturnScan (idx) {
+      const ref = this.$refs['returnScan_' + idx]
+      const el = Array.isArray(ref) ? ref[0] : ref
+      if (el && typeof el.focus === 'function') el.focus()
+    },
+    onReturnScanEnter (idx) {
+      const current = this.returnScanRows[idx]
+      if (!current) return
+      const code = String(current.scan || '').trim()
+      if (!code) {
+        this.focusReturnScan(idx)
+        return
+      }
+      // 扫入后若匹配本组任一未填项，自动落到对应框并跳到下一空框
+      const matched = this.returnScanRows.find(r =>
+        !String(r.scan || '').trim() && (r.serial_no === code || r.barcode === code)
+      )
+      if (matched && matched.id !== current.id) {
+        // 当前框扫的是另一件：挪到正确框，当前框清空
+        if (!(current.serial_no === code || current.barcode === code)) {
+          matched.scan = code
+          current.scan = ''
+        }
+      }
+      const nextEmpty = this.returnScanRows.findIndex((r, i) => i > idx && !String(r.scan || '').trim())
+      if (nextEmpty >= 0) {
+        this.focusReturnScan(nextEmpty)
+        return
+      }
+      const anyEmpty = this.returnScanRows.findIndex(r => !String(r.scan || '').trim())
+      if (anyEmpty >= 0) this.focusReturnScan(anyEmpty)
+    },
+    submitReturnScans () {
+      const filled = this.returnScanRows.filter(r => String(r.scan || '').trim())
+      if (!filled.length) {
+        Notify.create({ message: this.$t('labborrow.batch_return_need_one'), color: 'warning' })
+        return
+      }
+      const used = new Set()
+      const tasks = []
+      for (const row of filled) {
+        const code = String(row.scan || '').trim()
+        // 允许扫到任意框：按序列号/条码匹配本组物料
+        let target = this.returnScanRows.find(r =>
+          !used.has(r.id) && (r.serial_no === code || r.barcode === code)
+        )
+        if (!target && (row.serial_no === code || row.barcode === code) && !used.has(row.id)) {
+          target = row
+        }
         if (!target) {
-          Notify.create({ message: this.$t('labborrow.serial_invalid'), color: 'negative' })
+          Notify.create({
+            message: this.$t('labborrow.serial_invalid') + `（${code}）`,
+            color: 'negative'
+          })
           return
         }
-        postauth('labborrow/borrow/' + target.id + '/request_return/', { serial_no: serial }).then(() => {
-          Notify.create({ message: this.$t('success'), color: 'positive' })
-          this.getList()
+        if (used.has(target.id)) {
+          Notify.create({ message: this.$t('labborrow.batch_return_dup', { code }), color: 'negative' })
+          return
+        }
+        used.add(target.id)
+        tasks.push(postauth('labborrow/borrow/' + target.id + '/request_return/', {
+          serial_no: target.serial_no || code,
+          barcode: target.barcode || ''
+        }))
+      }
+      this.returnSubmitting = true
+      Promise.all(tasks).then(() => {
+        const left = this.returnScanRows.length - tasks.length
+        Notify.create({
+          message: left > 0
+            ? this.$t('labborrow.batch_return_partial_ok', { done: tasks.length, left })
+            : this.$t('success'),
+          color: 'positive'
         })
+        this.returnDlg = false
+        this.returnSubmitting = false
+        this.getList()
+      }).catch(() => {
+        this.returnSubmitting = false
       })
     },
     extendDueGroup (group) {

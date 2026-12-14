@@ -288,18 +288,27 @@ export default {
     },
     confirmReturn (row) {
       const items = (row.items || [row.primary]).filter(i => i && i.status === 'pending_return')
-      const first = items[0] || row.primary
+      if (!items.length) return
+      const totalDeposit = Math.round(items.reduce((s, i) => s + Number(i.deposit_amount || 0), 0) * 100) / 100
       this.$q.dialog({
         title: this.$t('labborrow.confirm_return'),
-        message: this.$t('labborrow.confirm_return_tip'),
-        prompt: { model: String(first.deposit_amount), type: 'number', label: this.$t('labborrow.refund_amount') },
+        message: this.$t('labborrow.confirm_return_tip') + `\n${this.$t('labborrow.refund_amount')}合计：${totalDeposit}（${items.length} 件）`,
+        prompt: { model: String(totalDeposit), type: 'number', label: this.$t('labborrow.refund_amount') },
         cancel: true
       }).onOk(refund => {
-        // 逐件确认归还（金额按单件）
-        Promise.all(items.map(i => postauth('labborrow/borrow/' + i.id + '/confirm_return/', {
-          refund_amount: i.deposit_amount,
-          return_remark: this.$t('labborrow.return_pass_remark')
-        }))).then(() => {
+        const entered = Number(refund)
+        const total = totalDeposit > 0 ? totalDeposit : 0
+        // 默认按各件押金退还；若管理员改了总额，则按比例分摊到各件
+        const useScale = Number.isFinite(entered) && total > 0 && Math.abs(entered - total) > 0.009
+        const scale = useScale ? (entered / total) : 1
+        Promise.all(items.map(i => {
+          const base = Number(i.deposit_amount || 0)
+          const amount = Math.round(base * scale * 100) / 100
+          return postauth('labborrow/borrow/' + i.id + '/confirm_return/', {
+            refund_amount: amount,
+            return_remark: this.$t('labborrow.return_pass_remark')
+          })
+        })).then(() => {
           Notify.create({ message: this.$t('success'), color: 'positive' })
           this.getList()
           Bus.$emit('refreshNotifyCounts')
