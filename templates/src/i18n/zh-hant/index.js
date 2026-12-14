@@ -936,8 +936,6 @@ export default {
     feature_5_desc: '借用前/後均可發起轉銷，上傳證明材料，審批通過後更新物料狀態。',
     feature_6: '權限與審計',
     feature_6_desc: '用戶註冊審批、角色權限、操作日誌與郵箱發信留檔，便於追溯。',
-    stack_title: '技術說明',
-    stack_body: '後端：Python / Django / Django REST Framework；前端：Quasar / Vue；預設資料庫 SQLite，可透過域名或內網位址訪問。',
     footer: 'HIKROBOT 海康機器人 · 實驗室物料借用系統 V1.0',
     update_title: '系統更新說明',
     update_today: '今日關閉',

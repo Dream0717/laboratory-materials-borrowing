@@ -931,8 +931,6 @@ export default {
     feature_5_desc: 'Start resale before or after borrowing with proof uploads and status updates after approval.',
     feature_6: 'Access & audit',
     feature_6_desc: 'Registration approval, roles, operation logs, and outbound email archive for tracing.',
-    stack_title: 'Tech stack',
-    stack_body: 'Backend: Python / Django / DRF; Frontend: Quasar / Vue; default database SQLite; accessible via domain or intranet URL.',
     footer: 'HIKROBOT · Laboratory Materials Borrowing System V1.0',
     update_title: 'System update notice',
     update_today: 'Dismiss today',

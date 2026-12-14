@@ -33,11 +33,6 @@
         </div>
       </div>
 
-      <div class="about-section">
-        <div class="text-subtitle1 text-weight-medium q-mb-sm">{{ $t('about.stack_title') }}</div>
-        <p class="about-text">{{ $t('about.stack_body') }}</p>
-      </div>
-
       <div class="about-footer text-caption text-grey-7">
         {{ $t('about.footer') }}
       </div>
