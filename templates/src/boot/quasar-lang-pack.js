@@ -1,6 +1,11 @@
 import Quasar from 'quasar'
-
 import { LocalStorage } from 'quasar'
+
+const langLoaders = {
+  'zh-hans': () => import('quasar/lang/zh-hans'),
+  'zh-hant': () => import('quasar/lang/zh-hant'),
+  'en-US': () => import('quasar/lang/en-US')
+}
 
 export default async () => {
   const stored = LocalStorage.getItem('lang')
@@ -9,16 +14,10 @@ export default async () => {
     : 'zh-hans'
 
   try {
-    await import(
-      /* webpackInclude: /(zh-hans|zh-hant|en-US)\.js$/ */
-      `quasar/lang/${langIso}`
-      )
-      .then(lang => {
-        Quasar.lang.set(lang.default)
-      })
-  }
-  catch (err) {
-    // Requested Quasar Language Pack does not exist,
-    // let's not break the app, so catching error
+    const loader = langLoaders[langIso] || langLoaders['zh-hans']
+    const lang = await loader()
+    Quasar.lang.set(lang.default)
+  } catch (err) {
+    // Requested Quasar Language Pack does not exist — keep app usable
   }
 }

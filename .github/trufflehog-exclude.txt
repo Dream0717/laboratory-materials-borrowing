@@ -1,59 +1,48 @@
-# TruffleHog exclusions for GreaterWMS
-# Add paths that should be excluded from secrets scanning
+# TruffleHog exclude paths (RE2 regex, one per line — NOT shell globs)
 
-# Static files and assets
-static/
-media/
-templates/dist/
-templates/node_modules/
-app/src-cordova/
+# Static / build artifacts
+^static/
+^media/
+^templates/dist/
+^templates/node_modules/
+^app/src-cordova/
+.*\.log$
+.*\.min\.js$
+.*\.map$
 
-# Build artifacts
-*.log
-*.min.js
-*.map
+# Docs / examples
+^README.*\.md$
+^CHANGELOG\.md$
+^docs/
+.*\.example$
+.*\.sample$
+.*\.template$
+.*\.dist$
 
-# Documentation and examples
-README*.md
-CHANGELOG.md
-docs/
-*.example
-*.sample
+# Tests
+(^|/)tests?/
+.*test.*
 
-# Configuration templates (not actual configs)
-*.template
-*.dist
+# Lockfiles / deps lists
+(^|/)package-lock\.json$
+(^|/)yarn\.lock$
+(^|/)requirements.*\.txt$
 
-# Test files with dummy data
-**/test*/**
-**/*test*
-**/*.test.*
-tests/
+# Git / CI
+^\.git/
+^\.github/
+^\.gitignore$
 
-# Package files
-package-lock.json
-yarn.lock
-requirements.txt
+# Virtualenvs / node_modules
+(^|/)venv/
+(^|/)env/
+(^|/)node_modules/
 
-# Git and CI files
-.git/
-.github/
-.gitignore
-
-# Virtual environments
-venv/
-env/
-node_modules/
-
-# Database migrations (may contain example data)
-migrations/
-
-# Compiled Python files
-__pycache__/
-*.pyc
-*.pyo
-
-# IDE files
-.vscode/
-.idea/
-*.sublime-*
+# Migrations / bytecode / IDE
+(^|/)migrations/
+(^|/)__pycache__/
+.*\.pyc$
+.*\.pyo$
+^\.vscode/
+^\.idea/
+.*\.sublime-.*
