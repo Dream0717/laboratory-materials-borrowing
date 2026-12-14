@@ -26,33 +26,33 @@ class Authtication(object):
                 qs = Users.objects.filter(openid__exact=str(token), is_delete=False)
                 if not qs.exists():
                     raise AuthenticationFailed(detail='用户不存在')
-                # 同一 openid 多账号：优先按 Operator(员工ID) 对应的 HikLink 匹配资料
+                # 同一 openid 多账号：会话令牌优先绑定当前登录人，避免串到 developer/总管
+                session = request.META.get('HTTP_SESSION') or ''
+                if not session:
+                    raise AuthenticationFailed({"detail": "登录会话无效或已过期，请重新登录"})
+                user = None
+                for candidate in qs.iterator():
+                    if candidate.t_code and hmac.compare_digest(session, candidate.t_code):
+                        user = candidate
+                        break
+                if not user:
+                    raise AuthenticationFailed({"detail": "登录会话无效或已过期，请重新登录"})
+                # Operator 仅作校验：必须指向同一登录账号的员工，防止请求头伪造切换身份
                 operator = request.META.get('HTTP_OPERATOR') or 0
                 try:
                     operator = int(operator)
                 except Exception:
                     operator = 0
-                user = None
                 if operator:
                     try:
                         from staff.models import ListModel as Staff
                         staff = Staff.objects.filter(id=operator, openid=str(token), is_delete=False).first()
-                        if staff:
-                            user = qs.filter(name=staff.staff_name).first()
+                        if staff and staff.staff_name and staff.staff_name != user.name:
+                            raise AuthenticationFailed({"detail": "登录账号与操作员不匹配，请重新登录"})
+                    except AuthenticationFailed:
+                        raise
                     except Exception:
-                        user = None
-                if not user:
-                    user = qs.filter(developer=True).first() or qs.first()
-                # openid is tenant-scoped and can be shared by several staff accounts.
-                # Bind every request to the selected staff account with its login session.
-                session = request.META.get('HTTP_SESSION') or ''
-                if (
-                    not user
-                    or not user.t_code
-                    or not session
-                    or not hmac.compare_digest(session, user.t_code)
-                ):
-                    raise AuthenticationFailed({"detail": "登录会话无效或已过期，请重新登录"})
+                        pass
                 return (True, user)
             else:
                 raise AuthenticationFailed({"detail": "请先登录"})

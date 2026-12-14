@@ -26,19 +26,19 @@ def get_master_openid():
 
 def actor_staff(request):
     openid = getattr(request.auth, 'openid', None)
+    # 会话已绑定 Users.name：同一 openid 多账号时必须以登录名为准，避免 Operator 串权
+    name = getattr(request.auth, 'name', '') or ''
+    if name:
+        by_name = ListModel.objects.filter(openid=openid, staff_name=name, is_delete=False).first()
+        if by_name:
+            return by_name
     operator = request.META.get('HTTP_OPERATOR') or 0
     try:
         operator = int(operator)
     except Exception:
         operator = 0
     if operator:
-        s = ListModel.objects.filter(id=operator, openid=openid, is_delete=False).first()
-        if s:
-            return s
-    # Operator 失效时：按登录资料名回退（同一 openid 下多账号时以 name 区分）
-    name = getattr(request.auth, 'name', '') or ''
-    if name:
-        return ListModel.objects.filter(openid=openid, staff_name=name, is_delete=False).first()
+        return ListModel.objects.filter(id=operator, openid=openid, is_delete=False).first()
     return None
 
 

@@ -347,7 +347,10 @@ import { LocalStorage, Notify } from 'quasar'
 import BarcodeDisplay from 'components/BarcodeDisplay.vue'
 import FileAttachInput from 'components/FileAttachInput.vue'
 
-const CART_KEY = 'labborrow_cart'
+function cartStorageKey () {
+  const id = LocalStorage.getItem('login_id') || 'guest'
+  return 'labborrow_cart_' + id
+}
 
 export default {
   name: 'Pagestocklist',
@@ -444,13 +447,13 @@ export default {
     },
     loadCart () {
       try {
-        this.cart = LocalStorage.getItem(CART_KEY) || []
+        this.cart = LocalStorage.getItem(cartStorageKey()) || []
       } catch (e) {
         this.cart = []
       }
     },
     saveCart () {
-      LocalStorage.set(CART_KEY, this.cart)
+      LocalStorage.set(cartStorageKey(), this.cart)
     },
     isInCart (id) {
       return this.cart.some(c => c.id === id)

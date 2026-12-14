@@ -537,12 +537,9 @@ export default {
         password1: '',
         password2: ''
       },
-      userRoleOptions: [
-        { label: this.$t('index.role_sales'), value: 'Sales' },
-        { label: this.$t('index.role_technical'), value: 'Technical' }
-      ],
       needLogin: '',
       staffTypeCode: LocalStorage.getItem('staff_type') || '',
+      authEpoch: '',
       notifyCounts: {
         pending_deposit: 0,
         pending_approve: 0,
@@ -557,8 +554,14 @@ export default {
     }
   },
   computed: {
+    userRoleOptions () {
+      return [
+        { label: this.$t('index.role_sales'), value: 'Sales' },
+        { label: this.$t('index.role_technical'), value: 'Technical' }
+      ]
+    },
     isManagerRole () {
-      const t = this.staffTypeCode || LocalStorage.getItem('staff_type') || ''
+      const t = this.staffTypeCode || ''
       return this.authin === '1' && LocalStorage.getItem('auth') === '1' &&
         (t === 'Master' || t === 'Admin' || t === '总管' || t === '管理员' || t === 'system')
     },
@@ -591,11 +594,32 @@ export default {
       return this.isManagerRole
     },
     canSeeEmailSystem () {
-      const t = this.staffTypeCode || LocalStorage.getItem('staff_type') || ''
+      const t = this.staffTypeCode || ''
       return this.authin === '1' && (t === 'Master' || t === '总管' || t === 'system')
     }
   },
   methods: {
+    authFingerprint () {
+      return [
+        LocalStorage.getItem('auth') || '',
+        LocalStorage.getItem('session') || '',
+        LocalStorage.getItem('login_id') || '',
+        LocalStorage.getItem('openid') || '',
+        LocalStorage.getItem('staff_type') || ''
+      ].join('|')
+    },
+    clearUserScopedStorage () {
+      // 切换账号时清掉购物车等按用户缓存的数据，避免串号
+      try {
+        const keys = []
+        for (let i = 0; i < window.localStorage.length; i++) {
+          const k = window.localStorage.key(i)
+          if (k && (k === 'labborrow_cart' || k.indexOf('labborrow_cart_') === 0)) keys.push(k)
+        }
+        keys.forEach(k => window.localStorage.removeItem(k))
+      } catch (e) {}
+      LocalStorage.remove('labborrow_cart')
+    },
     openRegister (mode) {
       this.registerMode = mode || 'admin'
       this.registerform = {
@@ -619,10 +643,12 @@ export default {
       const keys = ['auth', 'session', 'openid', 'login_name', 'login_id', 'login_mode', 'staff_type', 'staff_type_label', 'real_name']
       keys.forEach(key => LocalStorage.remove(key))
       SessionStorage.remove('axios_check')
+      this.clearUserScopedStorage()
       this.staffTypeCode = ''
       this.authin = '0'
       this.login_name = ''
       this.login_id = 0
+      this.authEpoch = ''
     },
     drawerClick (e) {
       var _this = this
@@ -655,6 +681,8 @@ export default {
         password: _this.userlogin.password
       }).then((res) => {
         if (res.code === '200') {
+          // 先清空上一账号残留，再写入新会话，避免同浏览器多账号串权限/数据
+          _this.clearAuthenticationStorage()
           _this.authin = '1'
           _this.login = false
           _this.login_name = res.data.name
@@ -671,6 +699,7 @@ export default {
           if (res.data.real_name) LocalStorage.set('real_name', res.data.real_name)
           else LocalStorage.set('real_name', '')
           if (res.data.session) LocalStorage.set('session', res.data.session)
+          _this.authEpoch = _this.authFingerprint()
           _this.userlogin.password = ''
           _this.$q.notify({
             message: '登录成功',
@@ -795,8 +824,36 @@ export default {
             _this.login_id = res.id
             LocalStorage.set('login_id', res.id)
           }
+          if (res.staff_name) {
+            _this.login_name = res.staff_name
+            LocalStorage.set('login_name', res.staff_name)
+          }
+          if (res.real_name !== undefined) {
+            LocalStorage.set('real_name', res.real_name || '')
+          }
+          _this.authEpoch = _this.authFingerprint()
+        } else {
+          // 会话无效或拿不到角色：强制退出，避免沿用上一账号权限
+          _this.clearAuthenticationStorage()
+          _this.$router.push({ name: 'stocklist' })
         }
-      }).catch(() => {})
+      }).catch((err) => {
+        const status = err && err.response && err.response.status
+        if (status === 401) _this.clearAuthenticationStorage()
+      })
+    },
+    onAuthStorageChanged (evt) {
+      const watched = ['auth', 'session', 'login_id', 'openid', 'staff_type']
+      if (evt && evt.key && watched.indexOf(evt.key) === -1) return
+      const next = this.authFingerprint()
+      if (!this.authEpoch) {
+        this.authEpoch = next
+        return
+      }
+      if (next !== this.authEpoch) {
+        // 其他标签页切换账号后，本页整页刷新以同步权限与数据
+        location.reload()
+      }
     },
     isLoggedIn () {
       this.login = true
@@ -863,8 +920,9 @@ export default {
       _this.login_name = ''
       LocalStorage.set('login_name', '')
     }
-    if (LocalStorage.getItem('auth') === '1' && LocalStorage.has('openid')) {
+    if (LocalStorage.getItem('auth') === '1' && LocalStorage.has('openid') && LocalStorage.getItem('session')) {
       _this.authin = '1'
+      _this.authEpoch = _this.authFingerprint()
       _this.staffType()
     } else {
       _this.clearAuthenticationStorage()
@@ -880,6 +938,7 @@ export default {
     Bus.$on('needLogin', (val) => {
       _this.isLoggedIn()
     })
+    window.addEventListener('storage', this.onAuthStorageChanged)
     this.$nextTick(() => {
       this.maybeOpenUpdateNotice()
     })
@@ -889,6 +948,7 @@ export default {
   beforeDestroy () {
     Bus.$off('needLogin')
     Bus.$off('refreshNotifyCounts', this.refreshNotifyCounts)
+    window.removeEventListener('storage', this.onAuthStorageChanged)
     if (this.notifyTimer) clearInterval(this.notifyTimer)
   },
   destroyed () {}
