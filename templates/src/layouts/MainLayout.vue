@@ -834,9 +834,11 @@ export default {
           _this.clearAuthenticationStorage()
           _this.$router.push({ name: 'stocklist' })
         }
-      }).catch((err) => {
-        const status = err && err.response && err.response.status
-        if (status === 401) _this.clearAuthenticationStorage()
+      }).catch(() => {
+        // 401/会话失效已由 axios 统一清登录态；此处兜底同步 UI
+        if (LocalStorage.getItem('auth') !== '1') {
+          _this.clearAuthenticationStorage()
+        }
       })
     },
     onAuthStorageChanged (evt) {
@@ -932,8 +934,20 @@ export default {
       _this.startNotifyPolling()
     }
     _this.link = localStorage.getItem('menulink')
-    Bus.$on('needLogin', (val) => {
+    Bus.$on('needLogin', () => {
+      // 后端鉴权失败时 axios 已清 LocalStorage；这里同步 UI 为未登录并弹出登录框
+      if (_this.authin === '1') {
+        _this.clearAuthenticationStorage()
+      }
       _this.isLoggedIn()
+    })
+    Bus.$on('sessionExpired', () => {
+      if (_this.authin === '1') {
+        _this.clearAuthenticationStorage()
+      }
+      if (_this.$route && _this.$route.name && _this.$route.name !== 'stocklist' && _this.$route.name !== 'web_index' && _this.$route.name !== 'about') {
+        _this.$router.push({ name: 'stocklist' })
+      }
     })
     window.addEventListener('storage', this.onAuthStorageChanged)
     this.$nextTick(() => {
@@ -944,6 +958,7 @@ export default {
   },
   beforeDestroy () {
     Bus.$off('needLogin')
+    Bus.$off('sessionExpired')
     Bus.$off('refreshNotifyCounts', this.refreshNotifyCounts)
     window.removeEventListener('storage', this.onAuthStorageChanged)
     if (this.notifyTimer) clearInterval(this.notifyTimer)

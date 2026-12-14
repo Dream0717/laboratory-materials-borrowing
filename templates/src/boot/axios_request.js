@@ -68,6 +68,42 @@ function authGateOpen () {
   return auth === '1' || auth === 1 || login === '1' || login === 'true' || login === true
 }
 
+function isAuthFailureMessage (message) {
+  const msg = String(message || '')
+  return (
+    msg.indexOf('请重新登录') !== -1 ||
+    msg.indexOf('请先登录') !== -1 ||
+    msg.indexOf('登录会话') !== -1 ||
+    msg.indexOf('登录已失效') !== -1 ||
+    msg.indexOf('其他设备') !== -1 ||
+    msg.indexOf('未登录') !== -1 ||
+    msg.indexOf('操作员不匹配') !== -1
+  )
+}
+
+function forceClientLogout (message) {
+  // 后端会话已失效时，同步清掉前端“已登录”假状态，避免仍显示个人中心
+  const keys = ['auth', 'session', 'openid', 'login_name', 'login_id', 'login_mode', 'staff_type', 'staff_type_label', 'real_name']
+  keys.forEach(key => LocalStorage.remove(key))
+  SessionStorage.remove('axios_check')
+  Bus.$emit('sessionExpired', message || '')
+  Bus.$emit('needLogin', true)
+}
+
+function handleAuthResponseError (error) {
+  const response = error && error.response
+  const status = response && response.status
+  const data = response && response.data
+  const message = errorText(data && (data.detail || data.msg || data.error))
+  // 仅会话失效退出；业务 403（无权限）不应清登录态
+  if (status === 401 || isAuthFailureMessage(message)) {
+    forceClientLogout(message)
+  }
+  notifyRequestError(error)
+  Loading.hide()
+  return Promise.reject(error)
+}
+
 function setRequestHeader (config, key, value) {
   // Axios 1.x: headers 是 AxiosHeaders，不再保证存在 headers.post / headers.get
   if (!config.headers) config.headers = {}
@@ -149,7 +185,14 @@ function isBizErrorPayload (data) {
     if (data.path || data.url || data.openid || data.stats) return false
     if (data.updated !== undefined || data.deposit_amount !== undefined || data.valuation !== undefined) return false
     const d = String(data.detail)
-    if (d.indexOf('其他设备') !== -1 || d.indexOf('会话') !== -1 || d.indexOf('请重新登录') !== -1 || d.indexOf('未登录') !== -1) {
+    if (
+      d.indexOf('其他设备') !== -1 ||
+      d.indexOf('会话') !== -1 ||
+      d.indexOf('请重新登录') !== -1 ||
+      d.indexOf('登录已失效') !== -1 ||
+      d.indexOf('未登录') !== -1 ||
+      d.indexOf('请先登录') !== -1
+    ) {
       return true
     }
     return false
@@ -168,9 +211,8 @@ axiosInstanceAuth.interceptors.response.use(
         timeout: 2000,
         group: true
       })
-      if (String(msg).indexOf('其他设备') !== -1) {
-        LocalStorage.set('session', '')
-        Bus.$emit('needLogin', true)
+      if (isAuthFailureMessage(msg)) {
+        forceClientLogout(msg)
       }
       Loading.hide()
       return Promise.reject(response.data)
@@ -205,11 +247,7 @@ axiosInstanceAuth.interceptors.response.use(
     Loading.hide()
     return response.data
   },
-  function (error) {
-    notifyRequestError(error)
-    Loading.hide()
-    return Promise.reject(error)
-  }
+  handleAuthResponseError
 )
 
 axiosInstanceAuthScan.interceptors.request.use(
@@ -267,11 +305,7 @@ axiosInstanceAuthScan.interceptors.response.use(
     Loading.hide()
     return response.data
   },
-  function (error) {
-    notifyRequestError(error)
-    Loading.hide()
-    return Promise.reject(error)
-  }
+  handleAuthResponseError
 )
 
 axiosInstance.interceptors.request.use(
