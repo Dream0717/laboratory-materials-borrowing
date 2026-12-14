@@ -105,7 +105,6 @@
                 <q-select
                   dense
                   outlined
-                  clearable
                   emit-value
                   map-options
                   v-model="archiveFilter"
@@ -127,9 +126,9 @@
               dense
               row-key="id"
               :columns="archiveColumns"
-              :rows="archiveRows"
+              :data="archiveRows"
               :loading="archiveLoading"
-              :pagination="{ rowsPerPage: 10 }"
+              :pagination.sync="archivePagination"
               no-data-label="暂无发件留档"
             >
               <template v-slot:body-cell-status="props">
@@ -213,6 +212,7 @@ export default {
       archiveRows: [],
       archiveFilter: '',
       archiveSearch: '',
+      archivePagination: { rowsPerPage: 10 },
       archiveTypeOptions: [
         { label: '全部类型', value: '' },
         { label: '到期提醒', value: 'due_reminder' },
@@ -221,7 +221,7 @@ export default {
         { label: '其他', value: 'other' }
       ],
       archiveColumns: [
-        { name: 'create_time', label: '发送时间', field: row => this.formatTime(row.create_time), align: 'left', style: 'width: 150px' },
+        { name: 'create_time', label: '发送时间', field: 'create_time', align: 'left', style: 'width: 150px', format: val => this.formatTime(val) },
         { name: 'mail_type_label', label: '类型', field: 'mail_type_label', align: 'left' },
         { name: 'recipient_name', label: '收件人', field: row => row.recipient_name || row.recipients, align: 'left' },
         { name: 'subject', label: '主题', field: 'subject', align: 'left' },
@@ -234,7 +234,10 @@ export default {
   },
   watch: {
     tab (val) {
-      if (val === 'archive' && !this.archiveRows.length) this.loadArchive()
+      if (val === 'archive') this.loadArchive()
+    },
+    archiveFilter () {
+      if (this.tab === 'archive') this.loadArchive()
     }
   },
   methods: {
@@ -341,7 +344,7 @@ export default {
       this.testing = true
       postauth('labborrow/email_settings/', { action: 'test', to: target }).then(res => {
         Notify.create({ message: (res && res.detail) || this.$t('success'), color: 'positive' })
-        if (this.tab === 'archive') this.loadArchive()
+        this.loadArchive()
       }).finally(() => { this.testing = false })
     }
   },
