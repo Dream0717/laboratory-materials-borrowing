@@ -1,4 +1,4 @@
-name: Security Scan
+name: 安全扫描
 
 on:
   push:
@@ -11,102 +11,102 @@ on:
     paths-ignore:
       - 'cloud-logs/**'
       - '**.md'
-  # Manual only � daily schedule was emailing failures every night
+  # 仅手动触发，避免定时扫描失败邮件造成干扰。
   workflow_dispatch:
 
 jobs:
   dependency-scan:
-    name: Dependency Security Scan
+    name: 依赖安全检查
     runs-on: ubuntu-22.04
     timeout-minutes: 20
     continue-on-error: true
 
     steps:
-    - name: Checkout code
+    - name: 检出代码
       uses: actions/checkout@v4
 
-    - name: Set up Python 3.12
+    - name: 配置 Python 3.12
       uses: actions/setup-python@v5
       with:
         python-version: '3.12'
 
-    - name: Install security scanning tools
+    - name: 安装依赖安全检查工具
       run: |
         python -m pip install --upgrade pip
         pip install safety pip-audit || true
 
-    - name: Python dependency scans (informational)
+    - name: 扫描 Python 依赖
       run: |
         safety check -r requirements.txt || true
         pip-audit -r requirements.txt || true
 
-    - name: Set up Node.js
+    - name: 配置 Node.js
       uses: actions/setup-node@v4
       with:
         node-version: '18'
         cache: 'npm'
         cache-dependency-path: ./templates/package-lock.json
 
-    - name: Frontend dependency scan (informational)
+    - name: 扫描前端依赖
       working-directory: ./templates
       run: |
         npm ci
         npm audit --audit-level=moderate || true
 
   code-security-scan:
-    name: Code Security Analysis
+    name: 代码安全分析
     runs-on: ubuntu-22.04
     timeout-minutes: 20
     continue-on-error: true
 
     steps:
-    - name: Checkout code
+    - name: 检出代码
       uses: actions/checkout@v4
 
-    - name: Set up Python 3.12
+    - name: 配置 Python 3.12
       uses: actions/setup-python@v5
       with:
         python-version: '3.12'
 
-    - name: Install code security tools
+    - name: 安装代码安全检查工具
       run: |
         python -m pip install --upgrade pip
         pip install bandit || true
 
-    - name: Run Bandit (informational)
+    - name: 使用 Bandit 扫描 Python 代码
       run: |
         bandit -r . \
           --exclude ./venv,./env,./.venv,./migrations,./static,./media,./app/src-cordova,./templates/node_modules,./templates/dist \
           --severity-level medium || true
 
   secrets-scan:
-    name: Secrets Detection
+    name: 密钥泄漏检查
     runs-on: ubuntu-22.04
     timeout-minutes: 15
 
     steps:
-    - name: Checkout code
+    - name: 检出完整代码历史
       uses: actions/checkout@v4
       with:
         fetch-depth: 0
 
-    - name: Install TruffleHog
+    - name: 安装 TruffleHog
       run: |
         curl -sSfL https://raw.githubusercontent.com/trufflesecurity/trufflehog/main/scripts/install.sh | sh -s -- -b /usr/local/bin
 
-    - name: Run TruffleHog secrets scan
+    - name: 扫描可能泄漏的密钥
       run: |
         trufflehog git file://. \
           --exclude-paths=.github/trufflehog-exclude.txt \
           --only-verified || true
 
   security-summary:
-    name: Security Summary
+    name: 安全扫描汇总
     runs-on: ubuntu-22.04
     needs: [dependency-scan, code-security-scan, secrets-scan]
     if: always()
 
     steps:
-    - name: Security scan summary
+    - name: 汇总安全扫描结果
       run: |
-        echo "::notice::Security scans finished (informational). Review Actions logs if needed."
+        echo "::notice::安全扫描已完成，请在运行日志中查看结果。"

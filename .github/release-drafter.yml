@@ -2,79 +2,64 @@ name-template: 'v$RESOLVED_VERSION'
 tag-template: 'v$RESOLVED_VERSION'
 
 categories:
-  - title: '🚀 Features'
+  - title: '🚀 新功能'
     labels:
-      - 'feature'
-      - 'enhancement'
-  - title: '🐛 Bug Fixes'
+      - '功能改进'
+  - title: '🐛 问题修复'
     labels:
-      - 'fix'
-      - 'bugfix'
-      - 'bug'
-  - title: '🧰 Maintenance'
+      - '问题'
+  - title: '🧰 维护'
     labels:
-      - 'chore'
-      - 'dependencies'
-  - title: '📚 Documentation'
+      - '维护'
+  - title: '📚 文档'
     labels:
-      - 'docs'
-      - 'documentation'
-  - title: '🔧 Refactoring'
+      - '文档'
+  - title: '🔧 代码重构'
     labels:
-      - 'refactor'
-  - title: '🧪 Testing'
+      - '代码重构'
+  - title: '🧪 测试'
     labels:
-      - 'test'
-      - 'tests'
-  - title: '⚡ Performance'
+      - '测试'
+  - title: '⚡ 性能优化'
     labels:
-      - 'performance'
-      - 'perf'
-  - title: '💥 Breaking Changes'
+      - '性能优化'
+  - title: '💥 重大变更'
     labels:
-      - 'breaking'
-      - 'breaking-change'
+      - '重大变更'
 
-change-template: '- $TITLE @$AUTHOR (#$NUMBER)'
-change-title-escapes: '\<*_&' # You can add # and @ to disable mentions, and add ` to disable code blocks.
+change-template: '- $TITLE（@$AUTHOR，#$NUMBER）'
+change-title-escapes: '\<*_&' # 转义标题中的特殊字符。
 
 version-resolver:
   major:
     labels:
-      - 'major'
-      - 'breaking'
-      - 'breaking-change'
+      - '重大变更'
   minor:
     labels:
-      - 'minor'
-      - 'feature'
-      - 'enhancement'
+      - '功能改进'
   patch:
     labels:
-      - 'patch'
-      - 'fix'
-      - 'bugfix'
-      - 'bug'
-      - 'chore'
-      - 'docs'
-      - 'refactor'
-      - 'test'
-      - 'performance'
+      - '问题'
+      - '维护'
+      - '文档'
+      - '代码重构'
+      - '测试'
+      - '性能优化'
   default: patch
 
 template: |
-  ## Changes
+  ## 变更内容
 
   $CHANGES
 
-  ## Contributors
+  ## 贡献者
 
-  Thanks to all contributors who made this release possible!
+  感谢所有为本次版本作出贡献的人员。
 
-  **Full Changelog**: https://github.com/$OWNER/$REPOSITORY/compare/$PREVIOUS_TAG...v$RESOLVED_VERSION
+  **完整变更记录**：https://github.com/$OWNER/$REPOSITORY/compare/$PREVIOUS_TAG...v$RESOLVED_VERSION
 
 autolabeler:
-  - label: 'chore'
+  - label: '维护'
     files:
       - '*.md'
       - '.github/**/*'
@@ -82,26 +67,25 @@ autolabeler:
       - 'requirements.txt'
       - 'package.json'
       - 'package-lock.json'
-      - 'yarn.lock'
-  - label: 'bug'
+  - label: '问题'
     branch:
       - '/fix\/.+/'
     title:
-      - '/fix/i'
-  - label: 'feature'
+      - '/(fix|修复|问题)/i'
+  - label: '功能改进'
     branch:
       - '/feature\/.+/'
     title:
-      - '/feat/i'
-  - label: 'docs'
+      - '/(feat|功能|新增)/i'
+  - label: '文档'
     files:
       - 'docs/**/*'
       - '*.md'
     title:
-      - '/docs/i'
-  - label: 'test'
+      - '/(docs|文档)/i'
+  - label: '测试'
     files:
       - '**/test*/**/*'
       - '**/*test*'
     title:
-      - '/test/i'
+      - '/(test|测试)/i'

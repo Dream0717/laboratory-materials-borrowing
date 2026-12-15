@@ -1,6 +1,6 @@
-# TruffleHog exclude paths (RE2 regex, one per line — NOT shell globs)
+# TruffleHog 排除路径（每行一个 RE2 正则表达式，不是 Shell 通配符）
 
-# Static / build artifacts
+# 静态文件和构建产物
 ^static/
 ^media/
 ^templates/dist/
@@ -10,7 +10,7 @@
 .*\.min\.js$
 .*\.map$
 
-# Docs / examples
+# 文档和示例
 ^README.*\.md$
 ^CHANGELOG\.md$
 ^docs/
@@ -19,21 +19,21 @@
 .*\.template$
 .*\.dist$
 
-# Tests
+# 测试文件
 (^|/)tests?/
 .*test.*
 
-# Lockfiles / deps lists
+# 锁定文件和依赖清单
 (^|/)package-lock\.json$
 (^|/)yarn\.lock$
 (^|/)requirements.*\.txt$
 
-# Git / CI
+# Git 和持续集成配置
 ^\.git/
 ^\.github/
 ^\.gitignore$
 
-# Virtualenvs / node_modules
+# Python 虚拟环境和 Node.js 依赖目录
 (^|/)venv/
 (^|/)env/
 (^|/)node_modules/

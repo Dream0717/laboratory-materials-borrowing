@@ -1,26 +1,26 @@
 ---
-name: Feature request
-about: Suggest an idea for this project
-title: "[FR]"
-labels: enhancement
+name: 功能建议
+about: 提出新功能或改进建议
+title: "[建议] 请简要描述"
+labels: 功能改进
 assignees: ''
 
 ---
 
-**Is your feature request the result of a bug?**
-Please link it here.
+**该建议是否用于解决现有问题？**
+如有相关问题，请附上链接。
 
-**Problem**
-A clear and concise description of what the problem is. e.g. I'm always frustrated when [...]
+**需求背景**
+请简要说明当前遇到的困难或需求。
 
-**Suggested solution**
-A clear and concise description of what you want to happen.
+**建议方案**
+请说明希望系统如何改进。
 
-**Describe alternatives you've considered**
-A clear and concise description of any alternative solutions or features you've considered.
+**考虑过的其他方案**
+如有其他处理方式，请一并说明。
 
-**Examples of other systems**
-Show how other software handles your FR if you have examples.
+**参考示例**
+如有类似系统或示例，请提供链接或截图。
 
-**Do you want to develop this?**
-If so please describe briefly how you would like to implement it (so we can give advice) and if you have experience in the needed technology (you do not need to be a pro - this is just as a information for us).
+**是否愿意参与开发？**
+如愿意，请简要说明实现思路及相关经验。

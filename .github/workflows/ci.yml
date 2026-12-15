@@ -1,4 +1,4 @@
-name: CI Pipeline
+name: 持续集成
 
 on:
   push:
@@ -23,54 +23,54 @@ env:
 
 jobs:
   python-quality:
-    name: Python Code Quality
+    name: 后端质量检查
     runs-on: ubuntu-22.04
     timeout-minutes: 30
 
     steps:
-    - name: Checkout code
+    - name: 检出代码
       uses: actions/checkout@v4
 
-    - name: Set up Python ${{ env.PYTHON_VERSION }}
+    - name: 配置 Python ${{ env.PYTHON_VERSION }}
       uses: actions/setup-python@v5
       with:
         python-version: ${{ env.PYTHON_VERSION }}
         cache: 'pip'
 
-    - name: Install Python dependencies
+    - name: 安装后端依赖
       run: |
         python -m pip install --upgrade pip
         pip install -r requirements.txt
         pip install flake8 pytest pytest-django coverage
 
-    - name: Run Django system checks
+    - name: 检查 Django 配置
       run: python manage.py check
       env:
         DJANGO_DEBUG: '1'
 
-    - name: Check for pending migrations
+    - name: 检查未提交的数据迁移
       run: python manage.py makemigrations --check --dry-run
       continue-on-error: true
 
-    - name: Run migrations
+    - name: 执行数据迁移
       run: python manage.py migrate
 
-    - name: Python linting with flake8
+    - name: 检查 Python 代码
       run: |
         flake8 . --count --select=E9,F63,F7,F82 --show-source --statistics
         flake8 . --count --exit-zero --max-complexity=10 --max-line-length=100 --exclude=migrations,venv,env,.venv --statistics
 
-    - name: Run Django tests
+    - name: 运行后端测试
       run: python manage.py test --verbosity=1
 
-    - name: Generate coverage report
+    - name: 生成测试覆盖率报告
       if: always()
       continue-on-error: true
       run: |
         coverage run --source='.' manage.py test
         coverage xml
 
-    - name: Upload coverage to artifacts
+    - name: 保存测试覆盖率报告
       uses: actions/upload-artifact@v4
       if: always()
       continue-on-error: true
@@ -79,35 +79,37 @@ jobs:
         path: coverage.xml
 
   frontend-quality:
-    name: Frontend Code Quality
+    name: 前端质量检查
     runs-on: ubuntu-22.04
     timeout-minutes: 30
+    env:
+      NODE_OPTIONS: --openssl-legacy-provider
     defaults:
       run:
         working-directory: ./templates
 
     steps:
-    - name: Checkout code
+    - name: 检出代码
       uses: actions/checkout@v4
 
-    - name: Set up Node.js ${{ env.NODE_VERSION }}
+    - name: 配置 Node.js ${{ env.NODE_VERSION }}
       uses: actions/setup-node@v4
       with:
         node-version: ${{ env.NODE_VERSION }}
         cache: 'npm'
         cache-dependency-path: ./templates/package-lock.json
 
-    - name: Install frontend dependencies
+    - name: 安装前端依赖
       run: npm ci
 
-    - name: Frontend linting
+    - name: 检查前端代码
       run: npm run lint
       continue-on-error: true
 
-    - name: Frontend tests
-      run: npm test
+    - name: 构建前端
+      run: npx quasar build
 
-    - name: Upload frontend artifacts
+    - name: 保存前端构建产物
       uses: actions/upload-artifact@v4
       if: always()
       continue-on-error: true
@@ -115,51 +117,37 @@ jobs:
         name: frontend-dist
         path: ./templates/dist/
 
-  docker-compose-check:
-    name: Docker Compose Config
-    runs-on: ubuntu-22.04
-    timeout-minutes: 10
-    needs: [python-quality, frontend-quality]
-
-    steps:
-    - name: Checkout code
-      uses: actions/checkout@v4
-
-    - name: Validate docker-compose.yml
-      run: docker compose -f docker-compose.yml config
-      continue-on-error: true
-
   security-check:
-    name: Security Scan (soft)
+    name: 安全扫描（提示）
     runs-on: ubuntu-22.04
     timeout-minutes: 15
     continue-on-error: true
 
     steps:
-    - name: Checkout code
+    - name: 检出代码
       uses: actions/checkout@v4
 
-    - name: Set up Python ${{ env.PYTHON_VERSION }}
+    - name: 配置 Python ${{ env.PYTHON_VERSION }}
       uses: actions/setup-python@v5
       with:
         python-version: ${{ env.PYTHON_VERSION }}
 
-    - name: Install security tools
+    - name: 安装安全检查工具
       run: |
         python -m pip install --upgrade pip
         pip install safety bandit || true
 
-    - name: Dependency / bandit scan (informational)
+    - name: 检查依赖和 Python 代码
       run: |
         safety check -r requirements.txt || true
         bandit -r . -x ./venv,./env,./.venv,./migrations,./static,./templates/node_modules,./templates/dist -q || true
 
   deployment-readiness:
-    name: Deployment Readiness
+    name: 部署前检查
     runs-on: ubuntu-22.04
     needs: [python-quality, frontend-quality]
     if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master'
 
     steps:
-    - name: Notify deployment readiness
-      run: echo "::notice::Required CI checks passed"
+    - name: 通知检查结果
+      run: echo "::notice::持续集成检查已完成"

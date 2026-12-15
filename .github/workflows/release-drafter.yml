@@ -1,9 +1,9 @@
-name: Release Drafter
+name: 自动整理版本说明
 
 on:
   push:
     branches:
-      - master
+      - main
   pull_request:
     types: [opened, reopened, synchronize]
 

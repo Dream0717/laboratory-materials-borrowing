@@ -9,6 +9,7 @@ db.sqlite3
 delete.py
 *.xlsx
 logs/
+cloud-logs/*.jsonl
 media/todo_attachments/
 media/*/resale/
 bfg.jar

@@ -1,17 +1,17 @@
-# Cloud Logs
+# 操作日志归档
 
-This folder stores operation logs uploaded by the Laboratory Materials Borrowing System.
+本目录用于保存系统上传的操作日志归档文件。
 
-- Local DB keeps recent logs for admin/master viewing with role-based visibility.
-- A background uploader (interval configurable by **Master**) pushes unsynced logs here as `.jsonl` files.
-- File naming: `YYYYMMDD_HHMMSS_ops.jsonl`
+- 数据库保留近期日志，并按角色控制查看范围。
+- 后台上传器会将尚未同步的日志写入本目录，文件格式为 `.jsonl`。上传间隔可在系统设置中调整。
+- 文件名格式为 `YYYYMMDD_HHMMSS_ops.jsonl`。
 
-## Configuration
+## 服务器配置
 
-Set one of these environment variables on the server:
+在服务器环境变量中设置以下配置：
 
-- `CLOUD_LOG_GITHUB_TOKEN` (preferred) or `GITHUB_TOKEN`
-- optional `CLOUD_LOG_GITHUB_REPO` (default: `Dream0717/laboratory-materials-borrowing`)
-- optional `CLOUD_LOG_GITHUB_BRANCH` (default: `main`)
+- 优先使用 `CLOUD_LOG_GITHUB_TOKEN`，也可使用 `GITHUB_TOKEN`。
+- 可选设置 `CLOUD_LOG_GITHUB_REPO`，默认值为 `Dream0717/laboratory-materials-borrowing`。
+- 可选设置 `CLOUD_LOG_GITHUB_BRANCH`，默认值为 `main`。
 
-Token needs `contents: write` permission on the repository.
+令牌需要具备该仓库的 `contents: write` 权限。请勿将令牌写入仓库文件。

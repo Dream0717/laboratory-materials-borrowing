@@ -1,32 +1,32 @@
-## Summary
-Brief description of what this PR does and why.
+## 变更摘要
+简要说明本次变更及其原因。
 
-## Related Issue
-Closes #(issue number)
+## 关联问题
+关闭 #(问题编号)
 
-## Changes Made
-- [ ] List key changes made in this PR
-- [ ] Include any breaking changes
-- [ ] Note any new dependencies
+## 变更内容
+- [ ] 列出主要变更
+- [ ] 说明是否存在不兼容变更
+- [ ] 说明是否新增依赖
 
-## How to Test
-1. Describe how to test these changes
-2. Include any setup requirements
-3. Note any edge cases to verify
+## 验证方式
+1. 说明如何验证本次变更
+2. 列出必要的环境或配置
+3. 说明需要检查的边界情况
 
-## Screenshots
-<!-- Include before/after screenshots for UI changes -->
+## 界面截图
+<!-- 如涉及界面改动，请附上改动前后的截图。 -->
 
-## Checklist
-- [ ] Code follows project style guidelines
-- [ ] Self-review of code completed
-- [ ] Tests added/updated for new functionality
-- [ ] All tests pass locally
-- [ ] Code linted successfully
-- [ ] Documentation updated (if applicable)
-- [ ] Migration scripts included (if database changes)
-- [ ] CI checks are green
-- [ ] Ready for code review
+## 检查清单
+- [ ] 代码符合项目规范
+- [ ] 已完成自查
+- [ ] 已为新功能补充或更新测试
+- [ ] 本地测试通过
+- [ ] 代码检查通过
+- [ ] 已更新相关文档
+- [ ] 数据结构变更已包含迁移文件
+- [ ] 持续集成检查通过
+- [ ] 已准备好代码审查
 
-## Additional Notes
-<!-- Any additional context, deployment notes, or follow-up items -->
+## 补充说明
+<!-- 可填写必要背景、部署影响或后续事项。 -->
