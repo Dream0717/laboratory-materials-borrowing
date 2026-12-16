@@ -23,6 +23,18 @@
       <template v-slot:prepend>
         <q-icon name="attach_file" />
       </template>
+      <template v-slot:append>
+        <q-btn
+          flat
+          round
+          dense
+          icon="folder_open"
+          aria-label="选择文件"
+          @click.stop="openFilePicker"
+        >
+          <q-tooltip>选择文件</q-tooltip>
+        </q-btn>
+      </template>
     </q-file>
     <div class="text-caption text-grey q-mt-xs">
       支持选择文件、拖拽到此处，或 Ctrl+V 粘贴
@@ -69,6 +81,10 @@ export default {
     onPick (val) {
       const arr = Array.isArray(val) ? val : (val ? [val] : [])
       this.$emit('input', arr)
+    },
+    openFilePicker () {
+      const input = this.$refs.fileInput && this.$refs.fileInput.$el.querySelector('input[type="file"]')
+      if (input) input.click()
     },
     onDragEnter () {
       this.dragDepth += 1

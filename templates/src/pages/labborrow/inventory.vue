@@ -222,7 +222,7 @@
     </q-dialog>
 
     <q-dialog v-model="borrowForm" persistent>
-      <q-card style="min-width: 480px; max-width: 640px">
+      <q-card style="width: 560px; max-width: calc(100vw - 32px)">
         <q-card-section>
           <div class="text-h6">{{ $t('labborrow.borrow') }}</div>
           <div class="text-caption">共 {{ borrowTargets.length }} 件 · 设备需求将自动填写</div>
@@ -230,11 +230,11 @@
         <q-card-section class="form-stack q-gutter-sm">
           <q-input dense outlined stack-label v-model="form.borrow_matter" :label="$t('labborrow.borrow_matter')" />
           <q-input dense outlined stack-label v-model="form.use_org" :label="$t('labborrow.use_org')" />
-          <div class="row q-col-gutter-sm">
-            <div class="col-6">
+          <div class="borrow-date-row">
+            <div>
               <q-input dense outlined stack-label v-model="form.start_date" type="date" :label="$t('labborrow.start_date')" />
             </div>
-            <div class="col-6">
+            <div>
               <q-input dense outlined stack-label v-model="form.due_date" type="date" :label="$t('labborrow.due_date')" />
             </div>
           </div>
@@ -821,3 +821,24 @@ export default {
   }
 }
 </script>
+
+<style scoped>
+.borrow-date-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+}
+
+.borrow-date-row > div,
+.borrow-date-row .q-field {
+  min-width: 0;
+  width: 100%;
+}
+
+@media (max-width: 420px) {
+  .borrow-date-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+</style>

@@ -2,7 +2,7 @@
   <div>
     <transition appear enter-active-class="animated fadeIn">
       <q-table
-        class="my-sticky-header-column-table shadow-24"
+        class="my-sticky-header-column-table shadow-24 align-fix-table"
         :data="table_list"
         row-key="id"
         :loading="loading"
@@ -24,13 +24,13 @@
         </template>
         <template v-slot:body="props">
           <q-tr :props="props">
-            <q-td>{{ props.row.apply_type_label }}</q-td>
-            <q-td>{{ props.row.staff_type_label }}</q-td>
-            <q-td>{{ props.row.hiklink }}</q-td>
-            <q-td>{{ props.row.real_name }}</q-td>
-            <q-td>{{ statusLabel(props.row.status) }}</q-td>
-            <q-td>{{ props.row.create_time }}</q-td>
-            <q-td style="min-width: 180px">
+            <q-td key="apply_type_label" :props="props">{{ props.row.apply_type_label }}</q-td>
+            <q-td key="staff_type_label" :props="props">{{ props.row.staff_type_label }}</q-td>
+            <q-td key="hiklink" :props="props">{{ props.row.hiklink }}</q-td>
+            <q-td key="real_name" :props="props">{{ props.row.real_name }}</q-td>
+            <q-td key="status" :props="props">{{ statusLabel(props.row.status) }}</q-td>
+            <q-td key="create_time" :props="props">{{ props.row.create_time }}</q-td>
+            <q-td key="action" :props="props" style="min-width: 180px">
               <template v-if="props.row.status === 'pending'">
                 <q-btn dense color="positive" class="q-ma-xs" label="通过" @click="doAction(props.row, 'approve')" />
                 <q-btn dense color="negative" class="q-ma-xs" label="驳回" @click="doAction(props.row, 'reject')" />
