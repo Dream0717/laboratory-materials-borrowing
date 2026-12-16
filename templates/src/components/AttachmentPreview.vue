@@ -40,9 +40,20 @@ export default {
   data () { return { loading: false, text: '', sheetNames: [], sheetName: '', sheets: {}, zoomScale: 1 } },
   computed: {
     open: { get () { return this.value }, set (value) { this.$emit('input', value) } },
-    ext () { return (this.fileName || this.url).split('?')[0].split('.').pop().toLowerCase() },
+    ext () {
+      const candidates = [this.fileName, this.url]
+      for (const candidate of candidates) {
+        if (!candidate) continue
+        let pathname = candidate.split(/[?#]/)[0]
+        try { pathname = decodeURIComponent(pathname) } catch (error) {}
+        const match = pathname.match(/\.([a-z\d]+)$/i)
+        const extension = match ? match[1].toLowerCase() : ''
+        if (['png', 'jpg', 'jpeg', 'gif', 'bmp', 'webp', 'avif', 'pdf', 'txt', 'csv', 'xls', 'xlsx', 'docx'].includes(extension)) return extension
+      }
+      return ''
+    },
     kind () {
-      if (['png', 'jpg', 'jpeg', 'gif', 'bmp', 'webp'].includes(this.ext)) return 'image'
+      if (['png', 'jpg', 'jpeg', 'gif', 'bmp', 'webp', 'avif'].includes(this.ext)) return 'image'
       if (this.ext === 'pdf') return 'pdf'
       if (['txt', 'csv'].includes(this.ext)) return 'text'
       if (['xls', 'xlsx'].includes(this.ext)) return 'sheet'
