@@ -4,7 +4,7 @@
       <q-card-section class="row items-center q-py-sm">
         <div class="text-subtitle1 ellipsis">{{ fileName }}</div>
         <q-space />
-        <template v-if="kind === 'image'">
+        <template v-if="kind === 'image' || resolvedImage">
           <q-btn flat round dense icon="remove" :disable="zoomScale <= 0.25" aria-label="Zoom out" @click="zoomBy(-0.25)" />
           <div class="image-zoom-value">{{ Math.round(zoomScale * 100) }}%</div>
           <q-btn flat round dense icon="add" :disable="zoomScale >= 4" aria-label="Zoom in" @click="zoomBy(0.25)" />
@@ -15,8 +15,8 @@
       <q-separator />
       <q-card-section class="col preview-content">
         <div v-if="loading" class="q-pa-lg">{{ $t('labborrow.attachment_reading') }}</div>
-        <div v-else-if="kind === 'image'" class="image-preview-stage" @wheel.prevent="zoomWithWheel">
-          <img :src="url" class="image-preview" :style="{ transform: 'scale(' + zoomScale + ')' }" />
+        <div v-else-if="kind === 'image' || resolvedImage" class="image-preview-stage" @wheel.prevent="zoomWithWheel">
+          <img :src="url" class="image-preview" :style="{ transform: 'scale(' + zoomScale + ')' }" @error="onImageError" @load="onImageLoad" />
         </div>
         <iframe v-else-if="kind === 'pdf'" :src="url" style="width: 100%; height: 100%; min-height: 75vh; border: 0" />
         <pre v-else-if="kind === 'text' || kind === 'docx'" class="text-left" style="white-space: pre-wrap">{{ text }}</pre>
@@ -24,7 +24,15 @@
           <q-tabs v-model="sheetName" dense align="left"><q-tab v-for="name in sheetNames" :key="name" :name="name" :label="name" /></q-tabs>
           <q-markup-table dense flat bordered><tbody><tr v-for="(row, rowIndex) in sheetRows" :key="rowIndex"><td v-for="(cell, cellIndex) in row" :key="cellIndex">{{ cell }}</td></tr></tbody></q-markup-table>
         </div>
+        <div v-else-if="kind === 'download' && !imageProbeFailed" class="q-pa-lg">{{ $t('labborrow.attachment_reading') }}</div>
         <div v-else class="q-pa-lg">{{ $t('labborrow.attachment_unsupported') }}</div>
+        <img
+          v-if="open && kind === 'download' && !resolvedImage && !imageProbeFailed"
+          :src="url"
+          class="image-preview-probe"
+          @load="onImageLoad"
+          @error="onImageError"
+        />
       </q-card-section>
     </q-card>
   </q-dialog>
@@ -37,7 +45,7 @@ import XLSX from 'components/xlsx.full.min.js'
 export default {
   name: 'AttachmentPreview',
   props: { value: { type: Boolean, default: false }, url: { type: String, default: '' }, fileName: { type: String, default: '' } },
-  data () { return { loading: false, text: '', sheetNames: [], sheetName: '', sheets: {}, zoomScale: 1 } },
+  data () { return { loading: false, text: '', sheetNames: [], sheetName: '', sheets: {}, zoomScale: 1, resolvedImage: false, imageProbeFailed: false } },
   computed: {
     open: { get () { return this.value }, set (value) { this.$emit('input', value) } },
     ext () {
@@ -63,8 +71,19 @@ export default {
     sheetRows () { return this.sheets[this.sheetName] || [] }
   },
   watch: {
-    value (shown) { if (shown) { this.resetZoom(); this.readFile() } },
-    url () { this.resetZoom() }
+    value (shown) {
+      if (shown) {
+        this.resetZoom()
+        this.resolvedImage = false
+        this.imageProbeFailed = false
+        this.readFile()
+      }
+    },
+    url () {
+      this.resetZoom()
+      this.resolvedImage = false
+      this.imageProbeFailed = false
+    }
   },
   methods: {
     zoomBy (amount) {
@@ -75,6 +94,13 @@ export default {
     },
     resetZoom () {
       this.zoomScale = 1
+    },
+    onImageLoad () {
+      this.resolvedImage = true
+      this.imageProbeFailed = false
+    },
+    onImageError () {
+      if (this.kind === 'download' && !this.resolvedImage) this.imageProbeFailed = true
     },
     async readFile () {
       if (this.kind === 'pdf' || this.kind === 'image' || this.kind === 'download') return
