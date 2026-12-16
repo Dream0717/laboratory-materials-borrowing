@@ -1,11 +1,23 @@
 <template>
   <q-dialog v-model="open" maximized>
     <q-card class="column">
-      <q-card-section class="row items-center q-py-sm"><div class="text-subtitle1">{{ fileName }}</div><q-space /><q-btn flat round icon="close" v-close-popup /></q-card-section>
+      <q-card-section class="row items-center q-py-sm">
+        <div class="text-subtitle1 ellipsis">{{ fileName }}</div>
+        <q-space />
+        <template v-if="kind === 'image'">
+          <q-btn flat round dense icon="remove" :disable="zoomScale <= 0.25" aria-label="Zoom out" @click="zoomBy(-0.25)" />
+          <div class="image-zoom-value">{{ Math.round(zoomScale * 100) }}%</div>
+          <q-btn flat round dense icon="add" :disable="zoomScale >= 4" aria-label="Zoom in" @click="zoomBy(0.25)" />
+          <q-btn flat round dense icon="fit_screen" aria-label="Reset zoom" @click="resetZoom" />
+        </template>
+        <q-btn flat round icon="close" v-close-popup />
+      </q-card-section>
       <q-separator />
-      <q-card-section class="col scroll text-center">
+      <q-card-section class="col preview-content">
         <div v-if="loading" class="q-pa-lg">{{ $t('labborrow.attachment_reading') }}</div>
-        <img v-else-if="kind === 'image'" :src="url" style="max-width: 100%; max-height: 100%" />
+        <div v-else-if="kind === 'image'" class="image-preview-stage" @wheel.prevent="zoomWithWheel">
+          <img :src="url" class="image-preview" :style="{ transform: 'scale(' + zoomScale + ')' }" />
+        </div>
         <iframe v-else-if="kind === 'pdf'" :src="url" style="width: 100%; height: 100%; min-height: 75vh; border: 0" />
         <pre v-else-if="kind === 'text' || kind === 'docx'" class="text-left" style="white-space: pre-wrap">{{ text }}</pre>
         <div v-else-if="kind === 'sheet'" class="text-left">
@@ -25,7 +37,7 @@ import XLSX from 'components/xlsx.full.min.js'
 export default {
   name: 'AttachmentPreview',
   props: { value: { type: Boolean, default: false }, url: { type: String, default: '' }, fileName: { type: String, default: '' } },
-  data () { return { loading: false, text: '', sheetNames: [], sheetName: '', sheets: {} } },
+  data () { return { loading: false, text: '', sheetNames: [], sheetName: '', sheets: {}, zoomScale: 1 } },
   computed: {
     open: { get () { return this.value }, set (value) { this.$emit('input', value) } },
     ext () { return (this.fileName || this.url).split('?')[0].split('.').pop().toLowerCase() },
@@ -39,8 +51,20 @@ export default {
     },
     sheetRows () { return this.sheets[this.sheetName] || [] }
   },
-  watch: { value (shown) { if (shown) this.readFile() } },
+  watch: {
+    value (shown) { if (shown) { this.resetZoom(); this.readFile() } },
+    url () { this.resetZoom() }
+  },
   methods: {
+    zoomBy (amount) {
+      this.zoomScale = Math.min(4, Math.max(0.25, Math.round((this.zoomScale + amount) * 100) / 100))
+    },
+    zoomWithWheel (event) {
+      this.zoomBy(event.deltaY < 0 ? 0.1 : -0.1)
+    },
+    resetZoom () {
+      this.zoomScale = 1
+    },
     async readFile () {
       if (this.kind === 'pdf' || this.kind === 'image' || this.kind === 'download') return
       this.loading = true
@@ -69,3 +93,34 @@ export default {
 }
 </script>
 
+<style scoped>
+.preview-content {
+  display: flex;
+  min-height: 0;
+  overflow: auto;
+}
+
+.image-preview-stage {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+  align-items: center;
+  justify-content: center;
+  overflow: auto;
+  background: #202124;
+}
+
+.image-preview {
+  max-width: 100%;
+  max-height: calc(100vh - 100px);
+  object-fit: contain;
+  transform-origin: center center;
+  transition: transform 120ms ease-out;
+}
+
+.image-zoom-value {
+  min-width: 44px;
+  text-align: center;
+  font-size: 12px;
+}
+</style>

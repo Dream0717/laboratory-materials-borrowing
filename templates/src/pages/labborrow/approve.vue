@@ -121,11 +121,11 @@
         </q-card-actions>
       </q-card>
     </q-dialog>
-    <q-dialog v-model="imageDlg">
-      <q-card style="max-width: 96vw; max-height: 96vh">
-        <q-img :src="mediaUrl(detail.deposit_screenshot)" style="width: 90vw; max-width: 1100px; max-height: 85vh" fit="contain" />
-      </q-card>
-    </q-dialog>
+    <attachment-preview
+      v-model="imageDlg"
+      :url="mediaUrl(detail.deposit_screenshot)"
+      :file-name="detail.deposit_screenshot || $t('labborrow.deposit_screenshot')"
+    />
   </div>
 </template>
 
@@ -133,9 +133,11 @@
 import { getauth, postauth, baseurl } from 'boot/axios_request'
 import { Notify, openURL } from 'quasar'
 import Bus from 'boot/bus.js'
+import AttachmentPreview from 'components/AttachmentPreview.vue'
 
 export default {
   name: 'LabApprove',
+  components: { AttachmentPreview },
   data () {
     return {
       table_list: [],
