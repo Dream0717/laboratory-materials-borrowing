@@ -221,6 +221,14 @@ body, .q-page, .q-card, .q-table, .q-dialog
 
 // 表格列与自定义 body 对齐
 .align-fix-table
+  .q-table__top
+    flex-wrap: wrap
+    align-items: center
+    gap: 8px
+
+    > .q-space
+      flex: 1 1 16px
+
   .q-table th,
   .q-table td,
   .q-table .q-td,
@@ -276,3 +284,27 @@ body, .q-page, .q-card, .q-table, .q-dialog
   table.q-markup-table th.text-center,
   table.q-markup-table td.text-center
     text-align: center
+
+.inventory-detail-table
+  overflow-x: auto
+
+  table
+    min-width: 960px
+    table-layout: auto
+
+.inventory-row-actions
+  min-width: 220px
+
+.inventory-row-actions__inner
+  display: flex
+  align-items: center
+  justify-content: center
+  flex-wrap: wrap
+  gap: 2px 6px
+
+  .q-btn
+    margin: 0
+
+@media (max-width: 599px)
+  .align-fix-table .q-table__top > .q-space
+    display: none

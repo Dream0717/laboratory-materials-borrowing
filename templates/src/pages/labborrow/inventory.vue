@@ -107,7 +107,7 @@
                         </q-item-section>
                       </template>
 
-                      <q-markup-table flat bordered dense>
+                      <q-markup-table flat bordered dense class="inventory-detail-table">
                         <thead>
                           <tr>
                             <th class="text-left">{{ $t('labborrow.serial_no') }}</th>
@@ -131,51 +131,53 @@
                             </td>
                             <td class="text-left">{{ item.create_time }}</td>
                             <td class="text-left">{{ item.update_time }}</td>
-                            <td class="text-center" style="min-width: 220px">
-                              <template v-if="isAuthenticated">
-                                <q-btn
-                                  v-if="item.status === 'in_stock' && !isInCart(item.id)"
-                                  dense
-                                  flat
-                                  color="orange"
-                                  icon="add_shopping_cart"
-                                  @click="addToCart(item)"
-                                />
-                                <q-btn
-                                  v-if="item.status === 'in_stock'"
-                                  dense
-                                  flat
-                                  color="primary"
-                                  :label="$t('labborrow.borrow')"
-                                  @click="startBorrow([item])"
-                                />
-                                <q-btn
-                                  v-if="item.status === 'in_stock'"
-                                  dense
-                                  flat
-                                  color="deep-orange"
-                                  :label="$t('labborrow.resale')"
-                                  @click="openDirectResale(item)"
-                                />
-                                <q-btn dense flat color="primary" :label="$t('labborrow.edit_deposit')" @click="openDeposit(item)" />
-                                <q-btn
-                                  v-if="isManager"
-                                  dense
-                                  flat
-                                  color="purple"
-                                  icon="qr_code_2"
-                                  @click="showBarcode(item)"
-                                />
-                                <q-btn
-                                  v-if="isManager"
-                                  dense
-                                  flat
-                                  color="negative"
-                                  icon="delete"
-                                  @click="removeRow(item)"
-                                />
-                              </template>
-                              <span v-else class="text-grey">{{ $t('labborrow.login_to_borrow') }}</span>
+                            <td class="text-center inventory-row-actions">
+                              <div class="inventory-row-actions__inner">
+                                <template v-if="isAuthenticated">
+                                  <q-btn
+                                    v-if="item.status === 'in_stock' && !isInCart(item.id)"
+                                    dense
+                                    flat
+                                    color="orange"
+                                    icon="add_shopping_cart"
+                                    @click="addToCart(item)"
+                                  />
+                                  <q-btn
+                                    v-if="item.status === 'in_stock'"
+                                    dense
+                                    flat
+                                    color="primary"
+                                    :label="$t('labborrow.borrow')"
+                                    @click="startBorrow([item])"
+                                  />
+                                  <q-btn
+                                    v-if="item.status === 'in_stock'"
+                                    dense
+                                    flat
+                                    color="deep-orange"
+                                    :label="$t('labborrow.resale')"
+                                    @click="openDirectResale(item)"
+                                  />
+                                  <q-btn dense flat color="primary" :label="$t('labborrow.edit_deposit')" @click="openDeposit(item)" />
+                                  <q-btn
+                                    v-if="isManager"
+                                    dense
+                                    flat
+                                    color="purple"
+                                    icon="qr_code_2"
+                                    @click="showBarcode(item)"
+                                  />
+                                  <q-btn
+                                    v-if="isManager"
+                                    dense
+                                    flat
+                                    color="negative"
+                                    icon="delete"
+                                    @click="removeRow(item)"
+                                  />
+                                </template>
+                                <span v-else class="text-grey">{{ $t('labborrow.login_to_borrow') }}</span>
+                              </div>
                             </td>
                           </tr>
                         </tbody>
@@ -191,7 +193,7 @@
     </transition>
 
     <q-dialog v-model="cartDlg">
-      <q-card style="min-width: 520px; max-width: 720px">
+      <q-card style="width: 640px; max-width: calc(100vw - 32px)">
         <q-card-section class="row items-center">
           <div class="text-h6">{{ $t('labborrow.cart') }}</div>
           <q-space />
