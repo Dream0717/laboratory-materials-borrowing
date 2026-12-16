@@ -2,7 +2,7 @@
   <q-dialog v-model="open" maximized>
     <q-card class="column">
       <q-card-section class="row items-center q-py-sm">
-        <div class="text-subtitle1 ellipsis">{{ fileName }}</div>
+        <div v-if="kind !== 'image' && !(kind === 'download' && !imageProbeFailed) && !resolvedImage" class="text-subtitle1 ellipsis">{{ fileName }}</div>
         <q-space />
         <template v-if="kind === 'image' || resolvedImage">
           <q-btn flat round dense icon="remove" :disable="zoomScale <= 0.25" aria-label="Zoom out" @click="zoomBy(-0.25)" />
