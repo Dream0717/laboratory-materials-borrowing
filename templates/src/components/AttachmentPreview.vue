@@ -15,8 +15,26 @@
       <q-separator />
       <q-card-section class="col preview-content">
         <div v-if="loading" class="q-pa-lg">{{ $t('labborrow.attachment_reading') }}</div>
-        <div v-else-if="kind === 'image' || resolvedImage" class="image-preview-stage" @wheel.prevent="zoomWithWheel">
-          <img :src="url" class="image-preview" :style="{ transform: 'scale(' + zoomScale + ')' }" @error="onImageError" @load="onImageLoad" />
+        <div
+          v-else-if="kind === 'image' || resolvedImage"
+          class="image-preview-stage"
+          :class="{ 'image-preview-stage--dragging': isPanning }"
+          @wheel.prevent="zoomWithWheel"
+          @pointerdown="startPan"
+          @pointermove="movePan"
+          @pointerup="endPan"
+          @pointercancel="endPan"
+          @lostpointercapture="endPan"
+        >
+          <img
+            :src="url"
+            class="image-preview"
+            :style="{ transform: 'translate3d(' + panX + 'px, ' + panY + 'px, 0) scale(' + zoomScale + ')' }"
+            draggable="false"
+            @dragstart.prevent
+            @error="onImageError"
+            @load="onImageLoad"
+          />
         </div>
         <iframe v-else-if="kind === 'pdf'" :src="url" style="width: 100%; height: 100%; min-height: 75vh; border: 0" />
         <pre v-else-if="kind === 'text' || kind === 'docx'" class="text-left" style="white-space: pre-wrap">{{ text }}</pre>
@@ -45,7 +63,7 @@ import XLSX from 'components/xlsx.full.min.js'
 export default {
   name: 'AttachmentPreview',
   props: { value: { type: Boolean, default: false }, url: { type: String, default: '' }, fileName: { type: String, default: '' } },
-  data () { return { loading: false, text: '', sheetNames: [], sheetName: '', sheets: {}, zoomScale: 1, resolvedImage: false, imageProbeFailed: false } },
+  data () { return { loading: false, text: '', sheetNames: [], sheetName: '', sheets: {}, zoomScale: 1, panX: 0, panY: 0, isPanning: false, panPointerId: null, panStartX: 0, panStartY: 0, panOriginX: 0, panOriginY: 0, resolvedImage: false, imageProbeFailed: false } },
   computed: {
     open: { get () { return this.value }, set (value) { this.$emit('input', value) } },
     ext () {
@@ -94,6 +112,31 @@ export default {
     },
     resetZoom () {
       this.zoomScale = 1
+      this.panX = 0
+      this.panY = 0
+      this.isPanning = false
+      this.panPointerId = null
+    },
+    startPan (event) {
+      if (event.button !== 0) return
+      this.isPanning = true
+      this.panPointerId = event.pointerId
+      this.panStartX = event.clientX
+      this.panStartY = event.clientY
+      this.panOriginX = this.panX
+      this.panOriginY = this.panY
+      if (event.currentTarget.setPointerCapture) event.currentTarget.setPointerCapture(event.pointerId)
+      event.preventDefault()
+    },
+    movePan (event) {
+      if (!this.isPanning || event.pointerId !== this.panPointerId) return
+      this.panX = this.panOriginX + event.clientX - this.panStartX
+      this.panY = this.panOriginY + event.clientY - this.panStartY
+    },
+    endPan (event) {
+      if (!this.isPanning || (event.pointerId !== undefined && event.pointerId !== this.panPointerId)) return
+      this.isPanning = false
+      this.panPointerId = null
     },
     onImageLoad () {
       this.resolvedImage = true
@@ -145,6 +188,13 @@ export default {
   justify-content: center;
   overflow: auto;
   background: #202124;
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+}
+
+.image-preview-stage--dragging {
+  cursor: grabbing;
 }
 
 .image-preview {
@@ -152,7 +202,8 @@ export default {
   max-height: calc(100vh - 100px);
   object-fit: contain;
   transform-origin: center center;
-  transition: transform 120ms ease-out;
+  transition: transform 80ms ease-out;
+  pointer-events: none;
 }
 
 .image-zoom-value {
