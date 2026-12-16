@@ -596,6 +596,32 @@ export default {
       return this.authin === '1' && (t === 'Master' || t === '总管' || t === 'system')
     }
   },
+  watch: {
+    '$route.name': {
+      immediate: true,
+      handler (routeName) {
+        const routeMenus = {
+          stocklist: 'stock',
+          stockbatchinbound: 'stock',
+          labmyborrow: 'labborrow',
+          labborrowdetail: 'labborrow',
+          labapprove: 'labborrow',
+          stafflist: 'staff',
+          registerapprove: 'registerapprove',
+          oplog: 'oplog',
+          todo: 'todo',
+          suggestion: 'suggestion',
+          emailsystem: 'emailsystem',
+          usercenter: 'usercenter',
+          about: 'about'
+        }
+        const activeMenu = routeMenus[routeName]
+        if (!activeMenu) return
+        this.link = activeMenu
+        localStorage.setItem('menulink', activeMenu)
+      }
+    }
+  },
   methods: {
     authFingerprint () {
       return [
