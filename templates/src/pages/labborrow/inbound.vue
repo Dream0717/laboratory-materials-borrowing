@@ -2,7 +2,7 @@
   <div>
     <transition appear enter-active-class="animated fadeIn">
       <q-table
-        class="my-sticky-header-column-table shadow-24 align-fix-table"
+        class="my-sticky-header-column-table align-fix-table"
         :data="tableRows"
         row-key="id"
         :columns="columns"
