@@ -1,101 +1,81 @@
 <template>
-  <div>
-    <transition appear enter-active-class="animated fadeIn">
-      <q-table
-        class="my-sticky-header-column-table align-fix-table"
-        :data="tableRows"
-        row-key="id"
-        :columns="columns"
-        hide-header
-        hide-bottom
-        flat
-        bordered
-        :pagination="{ rowsPerPage: 0 }"
-        :table-style="{ height: height }"
-      >
-        <template v-slot:top>
-          <div class="text-subtitle1">{{ $t('labborrow.batch_inbound') }}</div>
-          <q-space />
-          <q-btn outline color="primary" icon="add" :label="$t('labborrow.add_serial')" @click="addSerial" />
-          <q-btn class="q-ml-sm" color="primary" icon="cloud_upload" :label="$t('submit')" :loading="loading" @click="submit" />
-        </template>
+  <div class="inbound-panel">
+    <div class="inbound-panel__top row items-center no-wrap">
+      <div class="text-subtitle1">{{ $t('labborrow.batch_inbound') }}</div>
+      <q-space />
+      <q-btn outline color="primary" icon="add" :label="$t('labborrow.add_serial')" @click="addSerial" />
+      <q-btn class="q-ml-sm" color="primary" icon="cloud_upload" :label="$t('submit')" :loading="loading" @click="submit" />
+    </div>
+    <div class="inbound-panel__body">
+      <div class="form-stack" style="max-width: 520px">
+        <div class="text-subtitle2">产品信息</div>
 
-        <template v-slot:body>
-          <q-tr>
-            <q-td colspan="100%" style="padding: 12px 16px; vertical-align: top;">
-              <div class="form-stack" style="max-width: 520px">
-                <div class="text-subtitle2">产品信息</div>
+        <q-select
+          dense
+          outlined
+          stack-label
+          hide-bottom-space
+          use-input
+          hide-selected
+          fill-input
+          input-debounce="0"
+          new-value-mode="add-unique"
+          v-model="form.product_type"
+          :options="filteredTypes"
+          :label="$t('labborrow.product_type')"
+          @filter="filterTypes"
+          @filter-abort="abortFilter"
+          @input-value="v => { typeInput = v }"
+          @new-value="onNewType"
+          @input="onTypePicked"
+          @blur="commitType"
+        />
 
-                <q-select
-                  dense
-                  outlined
-                  stack-label
-                  hide-bottom-space
-                  use-input
-                  hide-selected
-                  fill-input
-                  input-debounce="0"
-                  new-value-mode="add-unique"
-                  v-model="form.product_type"
-                  :options="filteredTypes"
-                  :label="$t('labborrow.product_type')"
-                  @filter="filterTypes"
-                  @filter-abort="abortFilter"
-                  @input-value="v => { typeInput = v }"
-                  @new-value="onNewType"
-                  @input="onTypePicked"
-                  @blur="commitType"
-                />
+        <q-select
+          dense
+          outlined
+          stack-label
+          hide-bottom-space
+          use-input
+          hide-selected
+          fill-input
+          input-debounce="0"
+          new-value-mode="add-unique"
+          v-model="form.product_name"
+          :options="filteredNames"
+          :label="$t('labborrow.product_name')"
+          @filter="filterNames"
+          @filter-abort="abortFilter"
+          @input-value="v => { nameInput = v }"
+          @new-value="onNewName"
+          @input="onNamePicked"
+          @blur="commitName"
+        />
 
-                <q-select
-                  dense
-                  outlined
-                  stack-label
-                  hide-bottom-space
-                  use-input
-                  hide-selected
-                  fill-input
-                  input-debounce="0"
-                  new-value-mode="add-unique"
-                  v-model="form.product_name"
-                  :options="filteredNames"
-                  :label="$t('labborrow.product_name')"
-                  @filter="filterNames"
-                  @filter-abort="abortFilter"
-                  @input-value="v => { nameInput = v }"
-                  @new-value="onNewName"
-                  @input="onNamePicked"
-                  @blur="commitName"
-                />
+        <q-input dense outlined stack-label hide-bottom-space v-model="form.valuation" type="number" :label="$t('labborrow.valuation')" @input="syncDeposit" />
+        <q-input dense outlined stack-label hide-bottom-space v-model="form.deposit_amount" type="number" :label="$t('labborrow.deposit_amount')" />
+        <q-select dense outlined stack-label hide-bottom-space emit-value map-options v-model="form.location" :options="locationOptions" :label="$t('labborrow.location')" />
 
-                <q-input dense outlined stack-label hide-bottom-space v-model="form.valuation" type="number" :label="$t('labborrow.valuation')" @input="syncDeposit" />
-                <q-input dense outlined stack-label hide-bottom-space v-model="form.deposit_amount" type="number" :label="$t('labborrow.deposit_amount')" />
-                <q-select dense outlined stack-label hide-bottom-space emit-value map-options v-model="form.location" :options="locationOptions" :label="$t('labborrow.location')" />
+        <q-separator class="q-my-sm" />
+        <div class="text-subtitle2">{{ $t('labborrow.serial_no') }}</div>
 
-                <q-separator class="q-my-sm" />
-                <div class="text-subtitle2">{{ $t('labborrow.serial_no') }}</div>
-
-                <div v-for="(row, idx) in serials" :key="idx" class="row items-center q-col-gutter-sm q-mb-sm">
-                  <div class="col">
-                    <q-input
-                      dense
-                      outlined
-                      stack-label
-                      hide-bottom-space
-                      v-model="row.serial_no"
-                      :label="$t('labborrow.serial_n', { n: idx + 1 })"
-                    />
-                  </div>
-                  <div class="col-auto">
-                    <q-btn flat dense round color="negative" icon="remove" @click="removeSerial(idx)" :disable="serials.length <= 1" />
-                  </div>
-                </div>
-              </div>
-            </q-td>
-          </q-tr>
-        </template>
-      </q-table>
-    </transition>
+        <div v-for="(row, idx) in serials" :key="idx" class="row items-center q-col-gutter-sm q-mb-sm">
+          <div class="col">
+            <q-input
+              dense
+              outlined
+              stack-label
+              hide-bottom-space
+              v-model="row.serial_no"
+              :label="$t('labborrow.serial_n', { n: idx + 1 })"
+            />
+          </div>
+          <div class="col-auto">
+            <q-btn flat dense round color="negative" icon="remove" @click="removeSerial(idx)" :disable="serials.length <= 1" />
+          </div>
+        </div>
+      </div>
+    </div>
   </div>
 </template>
 
@@ -117,9 +97,6 @@ export default {
       },
       serials: [{ serial_no: '' }],
       loading: false,
-      height: this.$q.screen.height - 220 + 'px',
-      tableRows: [{ id: 1 }],
-      columns: [{ name: 'content', label: '', field: 'content', align: 'left' }],
       locationOptions: [
         { label: this.$t('labborrow.location_lab'), value: '实验室' },
         { label: this.$t('labborrow.location_virtual'), value: '虚拟库' }
@@ -285,3 +262,17 @@ export default {
 }
 </script>
 
+<style lang="sass" scoped>
+.inbound-panel
+  background: #fff
+  border: 1px solid rgba(0, 0, 0, 0.12)
+  box-shadow: none !important
+
+.inbound-panel__top
+  padding: 8px 12px
+  border-bottom: 1px solid rgba(0, 0, 0, 0.08)
+
+.inbound-panel__body
+  padding: 12px 16px
+  min-height: calc(100vh - 220px)
+</style>
