@@ -124,7 +124,9 @@ class MaterialSerialExportView(APIView):
     """仅 system 可导出当前租户的产品序列号 Excel。"""
 
     def get(self, request, *args, **kwargs):
-        if not request_is_system(request):
+        is_system = request_is_system(request)
+        requested_ids = (request.query_params.get('ids') or '').strip()
+        if not is_system and (not request_is_manager(request) or not requested_ids):
             return Response({'detail': '仅 system 可导出产品序列号'}, status=403)
 
         workbook = Workbook()
@@ -134,10 +136,26 @@ class MaterialSerialExportView(APIView):
         for cell in sheet[1]:
             cell.font = Font(bold=True)
 
-        materials = MaterialModel.objects.filter(
+        materials_qs = MaterialModel.objects.filter(
             openid=request.auth.openid,
             is_delete=False,
-        ).order_by('serial_no', 'id').values_list('serial_no', flat=True)
+        )
+        if requested_ids:
+            try:
+                material_ids = list(dict.fromkeys(
+                    int(value) for value in requested_ids.split(',') if value.strip()
+                ))
+            except ValueError:
+                return Response({'detail': '物料选择无效'}, status=400)
+            if not material_ids:
+                return Response({'detail': '请至少选择一个序列号'}, status=400)
+            if not is_system and len(material_ids) != 1:
+                return Response({'detail': '管理员仅可导出单个序列号'}, status=403)
+            materials_qs = materials_qs.filter(id__in=material_ids)
+            if materials_qs.count() != len(material_ids):
+                return Response({'detail': '所选物料不存在'}, status=404)
+
+        materials = materials_qs.order_by('serial_no', 'id').values_list('serial_no', flat=True)
         for serial_no in materials.iterator():
             serial_no = str(serial_no or '')
             sheet.append([serial_no, serial_no[-9:]])

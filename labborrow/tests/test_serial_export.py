@@ -38,8 +38,9 @@ class MaterialSerialExportTests(TestCase):
         }
         self.factory = APIRequestFactory()
 
-    def request_as(self, staff, user):
-        request = self.factory.get('/labborrow/material/export_serials/')
+    def request_as(self, staff, user, ids=None):
+        query = {'ids': ids} if ids is not None else {}
+        request = self.factory.get('/labborrow/material/export_serials/', query)
         force_authenticate(
             request,
             user=user,
@@ -102,3 +103,85 @@ class MaterialSerialExportTests(TestCase):
         response = self.request_as(self.admin, self.users['admin-user'])
 
         self.assertEqual(response.status_code, 403)
+
+    def test_system_can_export_only_selected_serials(self):
+        first = MaterialModel.objects.create(
+            openid=self.openid,
+            product_type='相机',
+            product_name='第一台设备',
+            serial_no='MVCL04291GCUD7467361',
+            barcode='第一台设备MVCL04291GCUD7467361',
+            creater='system-user',
+        )
+        MaterialModel.objects.create(
+            openid=self.openid,
+            product_type='相机',
+            product_name='第二台设备',
+            serial_no='MVCL04291GCUD7467362',
+            barcode='第二台设备MVCL04291GCUD7467362',
+            creater='system-user',
+        )
+
+        response = self.request_as(
+            self.master,
+            self.users['system-user'],
+            ids=str(first.id),
+        )
+
+        workbook = load_workbook(BytesIO(b''.join(response.streaming_content)), read_only=True)
+        rows = list(workbook.active.values)
+        self.assertEqual(rows, [('序列号', '显示值'), ('MVCL04291GCUD7467361', 'UD7467361')])
+
+    def test_selected_ids_must_belong_to_the_current_tenant(self):
+        other = MaterialModel.objects.create(
+            openid='another-tenant',
+            product_type='相机',
+            product_name='其他租户设备',
+            serial_no='MVCL04291GCUD7467361',
+            barcode='MVCL04291GCUD7467361',
+            creater='other',
+        )
+
+        response = self.request_as(
+            self.master,
+            self.users['system-user'],
+            ids=str(other.id),
+        )
+
+        self.assertEqual(response.status_code, 404)
+
+    def test_admin_can_export_one_serial_but_not_a_selection(self):
+        first = MaterialModel.objects.create(
+            openid=self.openid,
+            product_type='相机',
+            product_name='第一台设备',
+            serial_no='MVCL04291GCUD7467361',
+            barcode='MVCL04291GCUD7467361',
+            creater='system-user',
+        )
+        second = MaterialModel.objects.create(
+            openid=self.openid,
+            product_type='相机',
+            product_name='第二台设备',
+            serial_no='MVCL04291GCUD7467362',
+            barcode='MVCL04291GCUD7467362',
+            creater='system-user',
+        )
+
+        one_response = self.request_as(
+            self.admin,
+            self.users['admin-user'],
+            ids=str(first.id),
+        )
+        workbook = load_workbook(BytesIO(b''.join(one_response.streaming_content)), read_only=True)
+        self.assertEqual(list(workbook.active.values), [
+            ('序列号', '显示值'),
+            ('MVCL04291GCUD7467361', 'UD7467361'),
+        ])
+
+        multi_response = self.request_as(
+            self.admin,
+            self.users['admin-user'],
+            ids=f'{first.id},{second.id}',
+        )
+        self.assertEqual(multi_response.status_code, 403)

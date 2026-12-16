@@ -18,7 +18,7 @@
           <q-btn-group push>
             <q-btn :label="$t('refresh')" icon="refresh" @click="load" />
             <q-btn v-if="isManager" outline color="primary" :label="$t('labborrow.deposit_ratio')" icon="percent" @click="openRatio" />
-            <q-btn v-if="isSystem" outline color="positive" icon="download" :label="$t('labborrow.export_serials')" @click="downloadSerials" />
+            <q-btn v-if="isSystem" outline color="positive" icon="download" :label="$t('labborrow.batch_export_serials')" @click="openSerialExport" />
           </q-btn-group>
           <q-space />
           <q-btn
@@ -320,7 +320,43 @@
         </q-card-section>
         <q-card-actions align="right">
           <q-btn flat :label="$t('close')" v-close-popup />
-          <q-btn v-if="isManager" color="primary" icon="print" :label="$t('labborrow.print_barcode')" @click="printBarcode" />
+          <q-btn v-if="isManager" color="primary" icon="download" :label="$t('labborrow.export_one_serial')" :loading="serialExportDownloading" @click="exportOneSerial" />
+        </q-card-actions>
+      </q-card>
+    </q-dialog>
+
+    <q-dialog v-model="serialExportDlg" persistent>
+      <q-card style="width: 560px; max-width: calc(100vw - 32px)">
+        <q-card-section class="text-h6">{{ $t('labborrow.batch_export_serials') }}</q-card-section>
+        <q-card-section class="q-pt-none">
+          <div class="row items-center justify-between q-mb-sm">
+            <q-checkbox
+              :value="serialExportAllSelected"
+              :indeterminate="serialExportSomeSelected"
+              :disable="serialExportLoading || !serialExportRows.length"
+              :label="$t('labborrow.select_all_serials')"
+              @input="toggleAllSerials"
+            />
+            <div class="text-caption text-grey">{{ $t('labborrow.selected_serials_count', { count: selectedSerialIds.length }) }}</div>
+          </div>
+          <q-linear-progress v-if="serialExportLoading" indeterminate color="primary" />
+          <div v-else-if="!serialExportRows.length" class="text-grey q-pa-md text-center">
+            {{ $t('labborrow.no_serials_to_export') }}
+          </div>
+          <q-scroll-area v-else style="height: 360px; border: 1px solid #ddd; border-radius: 4px">
+            <q-list separator>
+              <q-item v-for="item in serialExportRows" :key="item.id" dense>
+                <q-item-section>
+                  <q-checkbox v-model="selectedSerialIds" :val="item.id" :label="item.serial_no" />
+                  <q-item-label caption class="q-ml-xl">{{ item.product_name }}</q-item-label>
+                </q-item-section>
+              </q-item>
+            </q-list>
+          </q-scroll-area>
+        </q-card-section>
+        <q-card-actions align="right">
+          <q-btn flat :label="$t('cancel')" v-close-popup />
+          <q-btn color="primary" icon="download" :label="$t('labborrow.export_selected_serials')" :disable="serialExportLoading || !selectedSerialIds.length" :loading="serialExportDownloading" @click="exportSelectedSerials" />
         </q-card-actions>
       </q-card>
     </q-dialog>
@@ -379,6 +415,11 @@ export default {
       depositReason: '',
       barcodeDlg: false,
       barcodeRow: {},
+      serialExportDlg: false,
+      serialExportLoading: false,
+      serialExportDownloading: false,
+      serialExportRows: [],
+      selectedSerialIds: [],
       cart: [],
       cartDlg: false,
       borrowForm: false,
@@ -413,6 +454,12 @@ export default {
     isSystem () {
       if (!this.isAuthenticated) return false
       return ['Master', '总管', 'system'].includes(LocalStorage.getItem('staff_type') || '')
+    },
+    serialExportAllSelected () {
+      return this.serialExportRows.length > 0 && this.selectedSerialIds.length === this.serialExportRows.length
+    },
+    serialExportSomeSelected () {
+      return this.selectedSerialIds.length > 0 && !this.serialExportAllSelected
     },
     displayName () {
       return LocalStorage.getItem('real_name') || LocalStorage.getItem('login_name') || ''
@@ -699,9 +746,42 @@ export default {
       this.barcodeRow = row
       this.barcodeDlg = true
     },
-    downloadSerials () {
+    openSerialExport () {
       if (!this.isSystem) return
-      getfile('labborrow/material/export_serials/', { responseType: 'blob' }).then(response => {
+      this.serialExportDlg = true
+      this.serialExportLoading = true
+      getauth('labborrow/material/product_overview/').then(res => {
+        const rows = []
+        ;(res.type_tree || []).forEach(type => {
+          ;(type.products || []).forEach(product => {
+            ;(product.items || []).forEach(item => rows.push(item))
+          })
+        })
+        this.serialExportRows = rows
+        this.selectedSerialIds = rows.map(item => item.id)
+      }).catch(() => {
+        this.serialExportRows = []
+        this.selectedSerialIds = []
+      }).finally(() => {
+        this.serialExportLoading = false
+      })
+    },
+    toggleAllSerials (checked) {
+      this.selectedSerialIds = checked ? this.serialExportRows.map(item => item.id) : []
+    },
+    exportOneSerial () {
+      if (!this.isManager || !this.barcodeRow.id) return
+      this.downloadSerialFile([this.barcodeRow.id])
+    },
+    exportSelectedSerials () {
+      if (!this.isSystem || !this.selectedSerialIds.length) return
+      this.downloadSerialFile(this.selectedSerialIds.slice())
+    },
+    downloadSerialFile (ids) {
+      if (!this.isSystem || !Array.isArray(ids) || !ids.length) return
+      this.serialExportDownloading = true
+      const url = 'labborrow/material/export_serials/?ids=' + encodeURIComponent(ids.join(','))
+      getfile(url, { responseType: 'blob' }).then(response => {
         const blob = response.data instanceof Blob
           ? response.data
           : new Blob([response.data], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })
@@ -713,25 +793,10 @@ export default {
         link.click()
         document.body.removeChild(link)
         window.URL.revokeObjectURL(url)
+        this.serialExportDlg = false
+      }).finally(() => {
+        this.serialExportDownloading = false
       })
-    },
-    printBarcode () {
-      const canvas = this.$el.querySelector('.qrcode-canvas')
-      if (!canvas || !this.barcodeRow.barcode) return
-      const printWindow = window.open('', '_blank')
-      if (!printWindow) {
-        Notify.create({ message: this.$t('labborrow.popup_blocked'), color: 'negative' })
-        return
-      }
-      const image = canvas.toDataURL('image/png')
-      const title = String(this.barcodeRow.serial_no || '').replace(/[&<>"']/g, '')
-      printWindow.onload = () => {
-        printWindow.focus()
-        printWindow.print()
-        printWindow.close()
-      }
-      printWindow.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${title}</title><style>body{font-family:sans-serif;text-align:center;padding:24px}img{width:280px;height:280px;image-rendering:pixelated}p{word-break:break-all}</style></head><body><img src="${image}" alt="QR Code"><p>${title}</p></body></html>`)
-      printWindow.document.close()
     },
     removeRow (row) {
       if (!this.isManager) return
