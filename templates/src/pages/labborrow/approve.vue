@@ -3,10 +3,10 @@
     <transition appear enter-active-class="animated fadeIn">
       <q-table
         class="my-sticky-header-column-table shadow-24 align-fix-table"
-        :data="filterStatus === 'resale_pending' ? resaleRows : displayRows"
-        :row-key="filterStatus === 'resale_pending' ? 'id' : 'row_key'"
+        :data="filterStatus === 'resale_pending' ? resaleRows : (filterStatus === 'damage_pending' ? damageRows : displayRows)"
+        :row-key="(filterStatus === 'resale_pending' || filterStatus === 'damage_pending') ? 'id' : 'row_key'"
         :loading="loading"
-        :columns="filterStatus === 'resale_pending' ? resaleColumns : columns"
+        :columns="filterStatus === 'resale_pending' ? resaleColumns : (filterStatus === 'damage_pending' ? damageColumns : columns)"
         :pagination.sync="pagination"
         hide-bottom
         flat
@@ -19,6 +19,7 @@
             <q-btn :label="$t('labborrow.pending_return')" :outline="filterStatus !== 'pending_return'" color="secondary" @click="setFilter('pending_return')" />
             <q-btn :label="$t('labborrow.extend_approve_tab')" :outline="filterStatus !== 'extend_pending'" color="deep-orange" @click="setFilter('extend_pending')" />
             <q-btn :label="$t('labborrow.resale_admin')" :outline="filterStatus !== 'resale_pending'" color="purple" @click="setFilter('resale_pending')" />
+            <q-btn :label="$t('labborrow.damage_admin')" :outline="filterStatus !== 'damage_pending'" color="negative" @click="setFilter('damage_pending')" />
             <q-btn :label="$t('refresh')" icon="refresh" @click="getList" />
           </q-btn-group>
         </template>
@@ -34,6 +35,21 @@
             <q-td key="action" :props="props" class="text-center">
               <q-btn dense color="positive" class="q-ma-xs" :label="$t('labborrow.resale_approve')" @click="reviewResale(props.row, 'approve')" />
               <q-btn dense color="negative" class="q-ma-xs" :label="$t('labborrow.resale_reject')" @click="reviewResale(props.row, 'reject')" />
+            </q-td>
+          </q-tr>
+        </template>
+        <template v-else-if="filterStatus === 'damage_pending'" v-slot:body="props">
+          <q-tr :props="props">
+            <q-td key="product_name" :props="props">
+              <div>{{ props.row.product_name || '-' }}</div>
+              <div class="text-caption text-grey">{{ props.row.serial_no || '-' }}</div>
+            </q-td>
+            <q-td key="applicant_name" :props="props">{{ props.row.applicant_name || '-' }}</q-td>
+            <q-td key="reason" :props="props">{{ props.row.reason || '-' }}</q-td>
+            <q-td key="create_time" :props="props">{{ props.row.create_time || '-' }}</q-td>
+            <q-td key="action" :props="props" class="text-center">
+              <q-btn dense color="positive" class="q-ma-xs" :label="$t('labborrow.damage_approve')" @click="reviewDamage(props.row, 'approve')" />
+              <q-btn dense color="negative" class="q-ma-xs" :label="$t('labborrow.damage_reject')" @click="reviewDamage(props.row, 'reject')" />
             </q-td>
           </q-tr>
         </template>
@@ -142,6 +158,7 @@ export default {
     return {
       table_list: [],
       resaleRows: [],
+      damageRows: [],
       loading: false,
       filterStatus: 'pending_approve',
       height: this.$q.screen.height - 280 + 'px',
@@ -165,6 +182,13 @@ export default {
         { name: 'applicant_name', label: this.$t('labborrow.borrower'), field: 'applicant_name', align: 'left' },
         { name: 'source', label: this.$t('labborrow.resale_source'), field: 'source', align: 'center' },
         { name: 'attachments', label: this.$t('attachment'), field: 'attachments', align: 'center' },
+        { name: 'action', label: this.$t('action'), field: 'action', align: 'center' }
+      ],
+      damageColumns: [
+        { name: 'product_name', label: this.$t('labborrow.product_name'), field: 'product_name', align: 'left' },
+        { name: 'applicant_name', label: this.$t('labborrow.borrower'), field: 'applicant_name', align: 'left' },
+        { name: 'reason', label: this.$t('labborrow.damage_reason'), field: 'reason', align: 'left' },
+        { name: 'create_time', label: this.$t('createtime'), field: 'create_time', align: 'center' },
         { name: 'action', label: this.$t('action'), field: 'action', align: 'center' }
       ]
     }
@@ -258,6 +282,13 @@ export default {
         }).catch(() => { this.loading = false })
         return
       }
+      if (this.filterStatus === 'damage_pending') {
+        getauth('labborrow/damage/?status=pending').then(res => {
+          this.damageRows = (res.results || []).filter(r => r.status === 'pending')
+          this.loading = false
+        }).catch(() => { this.loading = false })
+        return
+      }
       getauth('labborrow/borrow/?status=' + this.filterStatus + '&max_page=500').then(res => {
         this.table_list = res.results || res || []
         this.loading = false
@@ -266,6 +297,13 @@ export default {
     reviewResale (row, action) {
       postauth('labborrow/resale/' + row.id + '/action/', { action }).then(() => {
         Notify.create({ message: this.$t('labborrow.resale_reviewed'), color: 'positive' })
+        this.getList()
+        Bus.$emit('refreshNotifyCounts')
+      })
+    },
+    reviewDamage (row, action) {
+      postauth('labborrow/damage/' + row.id + '/action/', { action }).then(() => {
+        Notify.create({ message: this.$t('labborrow.damage_reviewed'), color: 'positive' })
         this.getList()
         Bus.$emit('refreshNotifyCounts')
       })

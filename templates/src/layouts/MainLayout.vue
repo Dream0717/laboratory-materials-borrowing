@@ -544,6 +544,7 @@ export default {
         todo_pending: 0,
         register_pending: 0,
         resale_pending: 0,
+        damage_pending: 0,
         deposit_apply_pending: 0
       },
       notifyTimer: null
@@ -566,7 +567,8 @@ export default {
       return (this.notifyCounts.pending_approve || 0) +
         (this.notifyCounts.pending_return || 0) +
         (this.notifyCounts.extend_pending || 0) +
-        (this.notifyCounts.resale_pending || 0)
+        (this.notifyCounts.resale_pending || 0) +
+        (this.notifyCounts.damage_pending || 0)
     },
     canSeeApplyMenu () {
       return this.isManagerRole
@@ -868,6 +870,7 @@ export default {
           todo_pending: 0,
           register_pending: 0,
           resale_pending: 0,
+          damage_pending: 0,
           deposit_apply_pending: 0
         }
         Bus.$emit('notifyCountsUpdated', this.notifyCounts)

@@ -9,9 +9,11 @@ class MaterialModel(models.Model):
         ('maintenance', '维修中'),
         ('pending_resale', '转销审批中'),
         ('resold', '已转销'),
+        ('pending_damage', '报损审批中'),
     )
     product_type = models.CharField(max_length=255, verbose_name='产品类型')
     product_name = models.CharField(max_length=255, verbose_name='产品名称')
+    material_no = models.CharField(max_length=255, blank=True, default='', verbose_name='物料号')
     serial_no = models.CharField(max_length=255, verbose_name='序列号')
     barcode = models.CharField(max_length=512, verbose_name='业务条码')
     status = models.CharField(max_length=32, default='in_stock', choices=STATUS_CHOICES, verbose_name='状态')
@@ -150,6 +152,7 @@ class BorrowModel(models.Model):
         ('rejected', '已驳回'),
         ('cancelled', '已取消'),
         ('converted_to_resale', '已转销'),
+        ('converted_to_damage', '已报损'),
     )
     material_id = models.IntegerField(verbose_name='物料ID')
     barcode = models.CharField(max_length=512, verbose_name='业务条码')
@@ -250,3 +253,26 @@ class ResaleModel(models.Model):
     class Meta:
         db_table = 'lab_resale'
         ordering = ['-id']
+
+
+class DamageModel(models.Model):
+    """借用行报损申请：技术/销售需审批，管理员提交直接通过；无需附件。"""
+    STATUS_CHOICES = (('pending', '待审批'), ('approved', '已通过'), ('rejected', '已驳回'))
+    material_id = models.IntegerField(verbose_name='物料ID')
+    borrow_id = models.IntegerField(default=0, verbose_name='借用单ID')
+    applicant_staff_id = models.IntegerField(default=0, verbose_name='申请人员工ID')
+    applicant_name = models.CharField(max_length=255, default='')
+    reason = models.CharField(max_length=512, default='', blank=True, verbose_name='报损原因')
+    status = models.CharField(max_length=16, choices=STATUS_CHOICES, default='pending')
+    review_remark = models.CharField(max_length=512, default='', blank=True)
+    openid = models.CharField(max_length=255)
+    is_delete = models.BooleanField(default=False)
+    create_time = models.DateTimeField(auto_now_add=True)
+    update_time = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = 'lab_damage'
+        ordering = ['-id']
+        indexes = [
+            models.Index(fields=['openid', 'status']),
+        ]

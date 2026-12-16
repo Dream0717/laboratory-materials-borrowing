@@ -101,6 +101,8 @@ export default {
     new_material: '新增物料',
     product_type: '产品类型',
     product_name: '产品名称',
+    material_no: '物料号',
+    material_no_tip: '物料号只与产品名称绑定，选择同名产品后自动带出',
     serial_no: '序列号',
     barcode: '业务二维码',
     barcode_tip: '二维码保存的内容不变，仍为产品名称与序列号拼接后去除符号的字符串（不含产品类型）',
@@ -124,6 +126,8 @@ export default {
     status_pending_borrow: '被借用',
     status_borrowed: '被借用',
     status_maintenance: '报损/维修',
+    status_pending_damage: '报损审批中',
+    status_converted_to_damage: '已报损',
     borrow: '发起借用',
     borrow_created: '已创建借用单，请提交押金凭证',
     borrow_batch_created: '已创建 {count} 件借用申请，请提交押金凭证',
@@ -223,6 +227,17 @@ export default {
     todo_complete_tip: '可填写办理备注（可选）',
     todo_handler: '办理人',
     todo_handled_time: '办理时间'
+    ,damage: '报损'
+    ,damage_admin: '报损审批'
+    ,damage_from_borrow: '借用报损'
+    ,damage_pick_item: '选择要报损的设备'
+    ,damage_reason: '报损原因'
+    ,damage_reason_required: '请填写报损原因'
+    ,damage_no_attachment_tip: '报损无需上传附件'
+    ,damage_submitted: '报损申请已提交'
+    ,damage_reviewed: '报损审批已处理'
+    ,damage_approve: '通过'
+    ,damage_reject: '驳回'
     ,resale: '转销申请'
     ,resale_admin: '转销审批'
     ,resale_submit: '提交转销申请'

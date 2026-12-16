@@ -52,6 +52,16 @@
           @blur="commitName"
         />
 
+        <q-input
+          dense
+          outlined
+          stack-label
+          hide-bottom-space
+          v-model="form.material_no"
+          :label="$t('labborrow.material_no')"
+          :hint="$t('labborrow.material_no_tip')"
+        />
+
         <q-input dense outlined stack-label hide-bottom-space v-model="form.valuation" type="number" :label="$t('labborrow.valuation')" @input="syncDeposit" />
         <q-input dense outlined stack-label hide-bottom-space v-model="form.deposit_amount" type="number" :label="$t('labborrow.deposit_amount')" />
         <q-select dense outlined stack-label hide-bottom-space emit-value map-options v-model="form.location" :options="locationOptions" :label="$t('labborrow.location')" />
@@ -90,6 +100,7 @@ export default {
       form: {
         product_type: '',
         product_name: '',
+        material_no: '',
         valuation: 0,
         deposit_amount: 0,
         location: '实验室',
@@ -107,6 +118,7 @@ export default {
       namesByType: {},
       pricingByKey: {},
       pricingByName: {},
+      materialNoByName: {},
       filteredTypes: [],
       filteredNames: [],
       typeInput: '',
@@ -134,6 +146,7 @@ export default {
         this.namesByType = res.names_by_type || {}
         this.pricingByKey = res.pricing_by_key || {}
         this.pricingByName = res.pricing_by_name || {}
+        this.materialNoByName = res.material_no_by_name || {}
         if (res.locations && res.locations.length) this.locationOptions = res.locations
         this.filteredTypes = this.allTypes.slice()
         this.filteredNames = this.allNames.slice()
@@ -190,6 +203,9 @@ export default {
       const t = String(this.form.product_type || '').trim()
       const n = String(this.form.product_name || '').trim()
       if (!n) return
+      // 物料号只跟产品名称：选中名称后自动带出
+      const mno = this.materialNoByName[n] || (this.pricingByName[n] && this.pricingByName[n].material_no) || ''
+      if (mno) this.form.material_no = mno
       let info = null
       if (t) info = this.pricingByKey[t + '||' + n]
       if (!info) info = this.pricingByName[n]
@@ -202,6 +218,7 @@ export default {
       }
       this.form.valuation = Number(info.valuation || 0)
       this.form.deposit_amount = Number(info.deposit_amount || 0)
+      if (info.material_no) this.form.material_no = info.material_no
       this.pricingLocked = true
     },
     syncDeposit () {
@@ -233,6 +250,7 @@ export default {
       const items = this.serials.map(s => ({
         product_type: this.form.product_type,
         product_name: this.form.product_name,
+        material_no: (this.form.material_no || '').trim(),
         serial_no: (s.serial_no || '').trim(),
         valuation: this.form.valuation,
         deposit_amount: deposit,

@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from .models import MaterialModel, BorrowModel, ResaleModel
+from .models import MaterialModel, BorrowModel, ResaleModel, DamageModel
 
 
 class MaterialSerializer(serializers.ModelSerializer):
@@ -51,5 +51,15 @@ class BorrowSerializer(serializers.ModelSerializer):
 class ResaleSerializer(serializers.ModelSerializer):
     class Meta:
         model = ResaleModel
+        exclude = ['is_delete']
+        read_only_fields = ['id', 'create_time', 'update_time']
+
+
+class DamageSerializer(serializers.ModelSerializer):
+    create_time = serializers.DateTimeField(read_only=True, format='%Y-%m-%d %H:%M:%S')
+    update_time = serializers.DateTimeField(read_only=True, format='%Y-%m-%d %H:%M:%S')
+
+    class Meta:
+        model = DamageModel
         exclude = ['is_delete']
         read_only_fields = ['id', 'create_time', 'update_time']

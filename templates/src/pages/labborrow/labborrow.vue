@@ -37,7 +37,8 @@ export default {
         pending_approve: 0,
         pending_return: 0,
         extend_pending: 0,
-        resale_pending: 0
+        resale_pending: 0,
+        damage_pending: 0
       }
     }
   },
@@ -54,7 +55,8 @@ export default {
       return (this.notify.pending_approve || 0) +
         (this.notify.pending_return || 0) +
         (this.notify.extend_pending || 0) +
-        (this.notify.resale_pending || 0)
+        (this.notify.resale_pending || 0) +
+        (this.notify.damage_pending || 0)
     }
   },
   methods: {

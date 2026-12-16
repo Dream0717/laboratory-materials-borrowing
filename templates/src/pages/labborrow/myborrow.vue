@@ -100,6 +100,15 @@
                     @click="openBorrowResale(props.row)"
                   />
                   <q-btn
+                    v-if="props.row.status === 'borrowed'"
+                    dense
+                    outline
+                    color="negative"
+                    class="q-ma-xs"
+                    :label="$t('labborrow.damage')"
+                    @click="openBorrowDamage(props.row)"
+                  />
+                  <q-btn
                     v-if="['pending_deposit','pending_approve','rejected'].includes(props.row.status)"
                     dense
                     flat
@@ -197,6 +206,38 @@
         <q-card-actions align="right">
           <q-btn flat :label="$t('cancel')" v-close-popup />
           <q-btn color="primary" :label="$t('submit')" :loading="resaleSubmitting" @click="submitBorrowResale" />
+        </q-card-actions>
+      </q-card>
+    </q-dialog>
+
+    <q-dialog v-model="damageDlg" persistent>
+      <q-card style="min-width: 420px; max-width: 560px">
+        <q-card-section class="text-h6">{{ $t('labborrow.damage_from_borrow') }}</q-card-section>
+        <q-card-section class="form-stack q-gutter-sm">
+          <q-select
+            v-if="damageCandidates.length > 1"
+            dense
+            outlined
+            emit-value
+            map-options
+            v-model="damageBorrowId"
+            :options="damageCandidates"
+            :label="$t('labborrow.damage_pick_item')"
+          />
+          <div v-else class="text-caption">{{ damageCandidates[0] && damageCandidates[0].label }}</div>
+          <q-input
+            dense
+            outlined
+            type="textarea"
+            autogrow
+            v-model="damageReason"
+            :label="$t('labborrow.damage_reason')"
+            :hint="$t('labborrow.damage_no_attachment_tip')"
+          />
+        </q-card-section>
+        <q-card-actions align="right">
+          <q-btn flat :label="$t('cancel')" v-close-popup />
+          <q-btn color="negative" :label="$t('submit')" :loading="damageSubmitting" @click="submitBorrowDamage" />
         </q-card-actions>
       </q-card>
     </q-dialog>
@@ -325,6 +366,7 @@
 import { getauth, postauth, baseurl } from 'boot/axios_request'
 import { LocalStorage, Notify } from 'quasar'
 import FileAttachInput from 'components/FileAttachInput.vue'
+import Bus from 'boot/bus.js'
 
 export default {
   name: 'LabMyBorrow',
@@ -363,6 +405,11 @@ export default {
       resaleCustomer: '',
       resaleFiles: [],
       resaleSubmitting: false,
+      damageDlg: false,
+      damageBorrowId: null,
+      damageCandidates: [],
+      damageReason: '',
+      damageSubmitting: false,
       columns: [
         { name: 'product_name', label: this.$t('labborrow.product_name'), field: 'product_label', align: 'left' },
         { name: 'serial_no', label: this.$t('labborrow.serial_no'), field: 'serial_no', align: 'left' },
@@ -756,6 +803,37 @@ export default {
         this.getList()
       }).catch(() => {
         this.resaleSubmitting = false
+      })
+    },
+    openBorrowDamage (group) {
+      const items = (group.items || [group.primary || group]).filter(i => i && i.status === 'borrowed')
+      if (!items.length) return
+      this.damageCandidates = items.map(i => ({
+        label: `${i.product_name} / ${i.serial_no}`,
+        value: i.id
+      }))
+      this.damageBorrowId = this.damageCandidates[0].value
+      this.damageReason = ''
+      this.damageDlg = true
+    },
+    submitBorrowDamage () {
+      if (!(this.damageReason || '').trim()) {
+        Notify.create({ message: this.$t('labborrow.damage_reason_required'), color: 'warning' })
+        return
+      }
+      if (!this.damageBorrowId) return
+      this.damageSubmitting = true
+      postauth('labborrow/damage/', {
+        borrow_id: this.damageBorrowId,
+        reason: this.damageReason.trim()
+      }).then(res => {
+        Notify.create({ message: (res && res.detail) || this.$t('labborrow.damage_submitted'), color: 'positive' })
+        this.damageDlg = false
+        this.damageSubmitting = false
+        this.getList()
+        Bus.$emit('refreshNotifyCounts')
+      }).catch(() => {
+        this.damageSubmitting = false
       })
     },
     cancelGroup (group) {

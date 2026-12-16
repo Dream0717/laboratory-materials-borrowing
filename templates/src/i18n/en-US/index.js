@@ -106,6 +106,8 @@ export default {
     new_material: 'New Material',
     product_type: 'Product Type',
     product_name: 'Product Name',
+    material_no: 'Material No.',
+    material_no_tip: 'Material number is tied to product name and auto-fills for the same name',
     serial_no: 'Serial No',
     barcode: 'QR Code',
     barcode_tip: 'The QR code keeps the existing payload: product name and serial joined together with symbols removed. Product type is excluded.',
@@ -129,6 +131,8 @@ export default {
     status_pending_borrow: 'Pending',
     status_borrowed: 'Borrowed',
     status_maintenance: 'Maintenance',
+    status_pending_damage: 'Damage Pending',
+    status_converted_to_damage: 'Written Off',
     borrow: 'Borrow',
     borrow_created: 'Borrow created, please submit deposit',
     borrow_batch_created: 'Created {count} borrow requests, please submit deposit',
@@ -228,6 +232,17 @@ export default {
     todo_complete_tip: 'Optional remark',
     todo_handler: 'Handler',
     todo_handled_time: 'Handled At'
+    ,damage: 'Damage Report'
+    ,damage_admin: 'Damage Approvals'
+    ,damage_from_borrow: 'Report Damage from Borrow'
+    ,damage_pick_item: 'Select item to write off'
+    ,damage_reason: 'Damage reason'
+    ,damage_reason_required: 'Please enter damage reason'
+    ,damage_no_attachment_tip: 'No attachment required for damage report'
+    ,damage_submitted: 'Damage request submitted'
+    ,damage_reviewed: 'Damage approval processed'
+    ,damage_approve: 'Approve'
+    ,damage_reject: 'Reject'
     ,resale: 'Resale Requests'
     ,resale_admin: 'Resale Approvals'
     ,resale_submit: 'Submit Resale Request'

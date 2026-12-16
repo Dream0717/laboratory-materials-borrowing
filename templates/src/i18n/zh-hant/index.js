@@ -106,6 +106,8 @@ export default {
     new_material: '新增物料',
     product_type: '產品類型',
     product_name: '產品名稱',
+    material_no: '物料號',
+    material_no_tip: '物料號只與產品名稱綁定，選擇同名產品後自動帶出',
     serial_no: '序列號',
     barcode: '業務二維碼',
     barcode_tip: '二維碼保存的內容不變，仍為產品名稱與序列號拼接後去除符號的字串（不含產品類型）',
@@ -129,6 +131,8 @@ export default {
     status_pending_borrow: '被借用',
     status_borrowed: '被借用',
     status_maintenance: '報損/維修',
+    status_pending_damage: '報損審批中',
+    status_converted_to_damage: '已報損',
     borrow: '發起借用',
     borrow_created: '已建立借用單，請提交押金憑證',
     borrow_batch_created: '已建立 {count} 件借用申請，請提交押金憑證',
@@ -228,6 +232,17 @@ export default {
     todo_complete_tip: '可填寫辦理備註（可選）',
     todo_handler: '辦理人',
     todo_handled_time: '辦理時間'
+    ,damage: '報損'
+    ,damage_admin: '報損審批'
+    ,damage_from_borrow: '借用報損'
+    ,damage_pick_item: '選擇要報損的設備'
+    ,damage_reason: '報損原因'
+    ,damage_reason_required: '請填寫報損原因'
+    ,damage_no_attachment_tip: '報損無需上傳附件'
+    ,damage_submitted: '報損申請已提交'
+    ,damage_reviewed: '報損審批已處理'
+    ,damage_approve: '通過'
+    ,damage_reject: '駁回'
     ,resale: '轉銷申請'
     ,resale_admin: '轉銷審批'
     ,resale_submit: '提交轉銷申請'

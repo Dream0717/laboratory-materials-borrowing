@@ -26,8 +26,8 @@ from openpyxl.styles import Font
 
 from utils.page import MyPageNumberPagination
 from .filter import MaterialFilter, BorrowFilter
-from .models import MaterialModel, BorrowModel, SuggestionTodoModel, ResaleModel
-from .serializers import MaterialSerializer, BorrowSerializer, ResaleSerializer
+from .models import MaterialModel, BorrowModel, SuggestionTodoModel, ResaleModel, DamageModel
+from .serializers import MaterialSerializer, BorrowSerializer, ResaleSerializer, DamageSerializer
 from .private_files import decode_private_file_token, private_file_url
 
 
@@ -274,6 +274,7 @@ class MaterialViewSet(viewsets.ModelViewSet):
                 Q(barcode__icontains=search) |
                 Q(product_name__icontains=search) |
                 Q(product_type__icontains=search) |
+                Q(material_no__icontains=search) |
                 Q(serial_no__icontains=search)
             )
         return qs
@@ -293,12 +294,25 @@ class MaterialViewSet(viewsets.ModelViewSet):
         valuation = data.get('valuation') or 0
         if data.get('deposit_amount') in (None, '', 0, '0'):
             data['deposit_amount'] = calc_deposit(valuation, get_deposit_ratio(data['openid']))
+        product_name = str(data.get('product_name') or '').strip()
+        material_no = str(data.get('material_no') or '').strip()
+        if product_name and not material_no:
+            existing = MaterialModel.objects.filter(
+                openid=data['openid'], product_name=product_name, is_delete=False
+            ).exclude(material_no='').order_by('-id').first()
+            if existing:
+                material_no = existing.material_no
+        data['material_no'] = material_no
         if MaterialModel.objects.filter(openid=data['openid'], barcode=barcode, is_delete=False).exists():
             raise APIException({'detail': '该条码物料已存在'})
         serializer = self.get_serializer(data=data)
         serializer.is_valid(raise_exception=True)
-        serializer.save()
-        return Response(serializer.data, status=200)
+        obj = serializer.save()
+        if product_name and material_no:
+            MaterialModel.objects.filter(
+                openid=data['openid'], product_name=product_name, is_delete=False
+            ).exclude(material_no=material_no).update(material_no=material_no)
+        return Response(self.get_serializer(obj).data, status=200)
 
     def update(self, request, *args, **kwargs):
         if not request_is_manager(request):
@@ -407,11 +421,20 @@ class MaterialViewSet(viewsets.ModelViewSet):
                     deposit_amount = calc_deposit(valuation, get_deposit_ratio(openid))
                 else:
                     deposit_amount = Decimal(str(item.get('deposit_amount')))
+                material_no = str(item.get('material_no') or '').strip()
+                # 物料号仅跟产品名称绑定：未填时沿用同名已有物料号
+                if not material_no:
+                    existing = MaterialModel.objects.filter(
+                        openid=openid, product_name=product_name, is_delete=False
+                    ).exclude(material_no='').order_by('-id').first()
+                    if existing:
+                        material_no = existing.material_no
                 obj = MaterialModel.objects.create(
                     openid=openid,
                     creater=creater,
                     product_type=product_type,
                     product_name=product_name,
+                    material_no=material_no,
                     serial_no=serial_no,
                     barcode=barcode,
                     status='in_stock',
@@ -422,6 +445,17 @@ class MaterialViewSet(viewsets.ModelViewSet):
                     batch_no=batch_no,
                 )
                 created.append(MaterialSerializer(obj).data)
+            # 同名产品统一物料号（以本批次最终写入为准）
+            name_nos = {}
+            for row in created:
+                n = str(row.get('product_name') or '').strip()
+                mno = str(row.get('material_no') or '').strip()
+                if n and mno:
+                    name_nos[n] = mno
+            for n, mno in name_nos.items():
+                MaterialModel.objects.filter(
+                    openid=openid, product_name=n, is_delete=False
+                ).exclude(material_no=mno).update(material_no=mno)
         return Response({'batch_no': batch_no, 'count': len(created), 'results': created}, status=200)
 
     @action(detail=False, methods=['get'], url_path='by_barcode')
@@ -456,6 +490,7 @@ class MaterialViewSet(viewsets.ModelViewSet):
             qs = qs.filter(
                 Q(product_name__icontains=keyword) |
                 Q(product_type__icontains=keyword) |
+                Q(material_no__icontains=keyword) |
                 Q(serial_no__icontains=keyword) |
                 Q(barcode__icontains=keyword)
             )
@@ -466,6 +501,7 @@ class MaterialViewSet(viewsets.ModelViewSet):
             'borrowed': '被借用',
             'pending_resale': '转销审批中',
             'resold': '已转销',
+            'pending_damage': '报损审批中',
             'maintenance': '报损/维修',
         }
         # 当前有效借用单：物料ID → {name, status}；展示优先真实姓名
@@ -496,6 +532,7 @@ class MaterialViewSet(viewsets.ModelViewSet):
                 groups_map[key] = {
                     'product_type': m.product_type,
                     'product_name': m.product_name,
+                    'material_no': (m.material_no or '').strip(),
                     'valuation': float(m.valuation or 0),
                     'total_qty': 0,
                     'onhand_qty': 0,
@@ -507,9 +544,11 @@ class MaterialViewSet(viewsets.ModelViewSet):
                 }
             g = groups_map[key]
             g['total_qty'] += 1
+            if not g.get('material_no') and (m.material_no or '').strip():
+                g['material_no'] = (m.material_no or '').strip()
             if m.status == 'in_stock':
                 g['onhand_qty'] += 1
-            elif m.status == 'maintenance':
+            elif m.status in ('maintenance', 'pending_damage'):
                 g['damage_qty'] += 1
             elif m.status in ('borrowed', 'pending_borrow', 'pending_resale'):
                 g['borrow_qty'] += 1
@@ -538,6 +577,7 @@ class MaterialViewSet(viewsets.ModelViewSet):
                 'id': m.id,
                 'product_type': m.product_type,
                 'product_name': m.product_name,
+                'material_no': (m.material_no or '').strip(),
                 'serial_no': m.serial_no,
                 'barcode': m.barcode if show_barcode else '',
                 'valuation': float(m.valuation or 0),
@@ -603,18 +643,23 @@ class MaterialViewSet(viewsets.ModelViewSet):
                 names_by_type[t].append(n)
         for t in names_by_type:
             names_by_type[t] = sorted(names_by_type[t])
-        # 已有产品的面价/押金：新增同名产品时自动带出
+        # 已有产品的面价/押金/物料号：新增同名产品时自动带出（物料号只跟产品名称）
         pricing_by_key = {}
         pricing_by_name = {}
-        for row in qs.order_by('-id').values('product_type', 'product_name', 'valuation', 'deposit_amount'):
+        material_no_by_name = {}
+        for row in qs.order_by('-id').values(
+            'product_type', 'product_name', 'valuation', 'deposit_amount', 'material_no'
+        ):
             t = (row.get('product_type') or '').strip()
             n = (row.get('product_name') or '').strip()
             if not n:
                 continue
+            mno = (row.get('material_no') or '').strip()
             info = {
                 'valuation': float(row.get('valuation') or 0),
                 'deposit_amount': float(row.get('deposit_amount') or 0),
                 'product_type': t,
+                'material_no': mno,
             }
             if t:
                 key = '%s||%s' % (t, n)
@@ -622,12 +667,15 @@ class MaterialViewSet(viewsets.ModelViewSet):
                     pricing_by_key[key] = info
             if n not in pricing_by_name:
                 pricing_by_name[n] = info
+            if n not in material_no_by_name and mno:
+                material_no_by_name[n] = mno
         return Response({
             'types': types,
             'names': names,
             'names_by_type': names_by_type,
             'pricing_by_key': pricing_by_key,
             'pricing_by_name': pricing_by_name,
+            'material_no_by_name': material_no_by_name,
             'locations': list(LOCATION_OPTIONS),
         }, status=200)
 
@@ -1255,6 +1303,103 @@ class ResaleActionView(APIView):
         return Response({'detail': '转销审批已处理', 'result': ResaleSerializer(obj).data})
 
 
+class DamageView(APIView):
+    """借用行报损：技术/销售待审批；管理员/总管提交直接生效。无需附件。"""
+
+    def _row(self, obj):
+        data = DamageSerializer(obj).data
+        material = MaterialModel.objects.filter(id=obj.material_id, openid=obj.openid, is_delete=False).first()
+        borrow = BorrowModel.objects.filter(id=obj.borrow_id, openid=obj.openid, is_delete=False).first() if obj.borrow_id else None
+        data['product_type'] = (material.product_type if material else '') or (borrow.product_type if borrow else '')
+        data['product_name'] = (material.product_name if material else '') or (borrow.product_name if borrow else '')
+        data['serial_no'] = (material.serial_no if material else '') or (borrow.serial_no if borrow else '')
+        data['barcode'] = (material.barcode if material else '') or (borrow.barcode if borrow else '')
+        return data
+
+    def get(self, request, *args, **kwargs):
+        qs = DamageModel.objects.filter(openid=request.auth.openid, is_delete=False)
+        if request_is_manager(request):
+            status = str(request.GET.get('status') or '').strip()
+            if status:
+                qs = qs.filter(status=status)
+            qs = qs.order_by('-id')
+        else:
+            qs = qs.filter(applicant_staff_id=int(request.META.get('HTTP_OPERATOR') or 0)).order_by('-id')
+        return Response({'results': [self._row(o) for o in qs[:200]], 'count': qs.count()})
+
+    def post(self, request, *args, **kwargs):
+        from staff.apply_views import actor_staff
+        actor = actor_staff(request)
+        if not actor:
+            raise APIException({'detail': '未找到当前操作人'})
+        borrow_id = int(request.data.get('borrow_id') or 0)
+        borrow = BorrowModel.objects.filter(
+            id=borrow_id, openid=request.auth.openid, is_delete=False
+        ).first()
+        if not borrow or borrow.status != 'borrowed':
+            raise APIException({'detail': '当前借用单不可报损'})
+        if not request_is_manager(request) and borrow.borrower_staff_id != actor.id:
+            raise APIException({'detail': '不能为其他员工的借用单报损'})
+        material = MaterialModel.objects.filter(
+            id=borrow.material_id, openid=request.auth.openid, is_delete=False
+        ).first()
+        if not material or material.status != 'borrowed':
+            raise APIException({'detail': '当前物料不可报损'})
+        # 已有待审报损则拒绝重复提交
+        if DamageModel.objects.filter(
+            openid=request.auth.openid, borrow_id=borrow.id, is_delete=False, status='pending'
+        ).exists():
+            raise APIException({'detail': '该借用单已有待审批的报损申请'})
+        reason = str(request.data.get('reason') or '').strip()
+        if not reason:
+            raise APIException({'detail': '请填写报损原因'})
+        is_mgr = request_is_manager(request)
+        with transaction.atomic():
+            obj = DamageModel.objects.create(
+                material_id=material.id,
+                borrow_id=borrow.id,
+                applicant_staff_id=actor.id,
+                applicant_name=actor.real_name or actor.staff_name,
+                reason=reason,
+                status='approved' if is_mgr else 'pending',
+                openid=request.auth.openid,
+            )
+            if is_mgr:
+                material.status = 'maintenance'
+                material.save(update_fields=['status', 'update_time'])
+                BorrowModel.objects.filter(id=borrow.id).update(status='converted_to_damage')
+                detail = '报损已直接生效'
+            else:
+                material.status = 'pending_damage'
+                material.save(update_fields=['status', 'update_time'])
+                detail = '报损申请已提交，等待管理员审批'
+        return Response({'detail': detail, 'ok': True, **self._row(obj)}, status=200)
+
+
+class DamageActionView(APIView):
+    def post(self, request, pk, *args, **kwargs):
+        if not request_is_manager(request):
+            raise APIException({'detail': '仅总管/管理员可审批报损'})
+        obj = DamageModel.objects.filter(id=pk, openid=request.auth.openid, is_delete=False).first()
+        if not obj or obj.status != 'pending':
+            raise APIException({'detail': '报损申请不存在或已处理'})
+        material = MaterialModel.objects.filter(id=obj.material_id, openid=obj.openid, is_delete=False).first()
+        action = str(request.data.get('action') or 'approve').lower()
+        approved = action in ('approve', 'pass', '通过')
+        obj.status = 'approved' if approved else 'rejected'
+        obj.review_remark = str(request.data.get('remark') or '')
+        with transaction.atomic():
+            obj.save()
+            if material:
+                material.status = 'maintenance' if approved else 'borrowed'
+                material.save(update_fields=['status', 'update_time'])
+            if approved and obj.borrow_id:
+                BorrowModel.objects.filter(id=obj.borrow_id).update(status='converted_to_damage')
+            elif (not approved) and obj.borrow_id:
+                BorrowModel.objects.filter(id=obj.borrow_id, status='borrowed').update(status='borrowed')
+        return Response({'detail': '报损审批已处理', 'result': DamageSerializer(obj).data})
+
+
 class PrivateMediaView(APIView):
     """Serve tenant attachments through short-lived signed URLs."""
     authentication_classes = []
@@ -1757,7 +1902,7 @@ class NotifyCountsView(APIView):
         from staff.apply_views import actor_staff
         from staff.roles import is_manager_role
         from staff.apply_models import RegisterApplyModel
-        from .models import SuggestionTodoModel, ResaleModel, DepositApplyModel
+        from .models import SuggestionTodoModel, ResaleModel, DepositApplyModel, DamageModel
         openid = request.auth.openid
         actor = actor_staff(request)
         manager = bool(actor and is_manager_role(actor.staff_type))
@@ -1769,6 +1914,7 @@ class NotifyCountsView(APIView):
             'todo_pending': 0,
             'register_pending': 0,
             'resale_pending': 0,
+            'damage_pending': 0,
             'deposit_apply_pending': 0,
         }
         if manager:
@@ -1788,6 +1934,9 @@ class NotifyCountsView(APIView):
                 openid=openid, is_delete=False, status=SuggestionTodoModel.STATUS_PENDING
             ).count()
             data['resale_pending'] = ResaleModel.objects.filter(
+                openid=openid, is_delete=False, status='pending'
+            ).count()
+            data['damage_pending'] = DamageModel.objects.filter(
                 openid=openid, is_delete=False, status='pending'
             ).count()
             data['deposit_apply_pending'] = DepositApplyModel.objects.filter(

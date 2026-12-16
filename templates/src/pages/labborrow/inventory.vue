@@ -85,6 +85,9 @@
                       <template v-slot:header>
                         <q-item-section>
                           <q-item-label class="text-subtitle2">{{ g.product_name }}</q-item-label>
+                          <q-item-label v-if="g.material_no" caption>
+                            {{ $t('labborrow.material_no') }}：{{ g.material_no }}
+                          </q-item-label>
                           <q-item-label caption>
                             面价：{{ formatMoney(g.valuation) }} 创建：{{ g.create_time || '-' }} 更新：{{ g.update_time || '-' }}
                           </q-item-label>

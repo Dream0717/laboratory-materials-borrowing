@@ -207,6 +207,10 @@ def describe_operation(request, status_code=0, response=None):
         return '提交转销申请', f'物料ID：{body.get("material_id") or "-"}；借用单：{body.get("borrow_id") or "-"}' + suffix
     if '/resale/' in path and path.rstrip('/').endswith('/action') and method == 'POST':
         return '审批转销申请', f'结果：{body.get("action") or "-"}' + suffix
+    if path.rstrip('/').endswith('/damage') and method == 'POST':
+        return '提交报损申请', f'借用单：{body.get("borrow_id") or "-"}；原因：{(str(body.get("reason") or "")[:40] or "-")}' + suffix
+    if '/damage/' in path and path.rstrip('/').endswith('/action') and method == 'POST':
+        return '审批报损申请', f'结果：{body.get("action") or "-"}' + suffix
 
     # 押金/设置
     if '/deposit/apply' in path and method == 'POST' and '/action' not in path:

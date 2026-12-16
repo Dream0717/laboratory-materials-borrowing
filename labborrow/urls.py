@@ -61,6 +61,8 @@ urlpatterns = [
     path('private-file/', views.PrivateMediaView.as_view(), name='lab_private_file'),
     path('resale/', views.ResaleView.as_view(), name='lab_resale'),
     re_path(r'^resale/(?P<pk>\d+)/action/$', views.ResaleActionView.as_view(), name='lab_resale_action'),
+    path('damage/', views.DamageView.as_view(), name='lab_damage'),
+    re_path(r'^damage/(?P<pk>\d+)/action/$', views.DamageActionView.as_view(), name='lab_damage_action'),
     re_path(r'^borrow/(?P<pk>\d+)/cancel/$', views.BorrowViewSet.as_view({
         'post': 'cancel',
     }), name='lab_borrow_cancel'),
