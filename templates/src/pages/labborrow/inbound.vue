@@ -59,7 +59,6 @@
           hide-bottom-space
           v-model="form.material_no"
           :label="$t('labborrow.material_no')"
-          :hint="$t('labborrow.material_no_tip')"
         />
 
         <q-input dense outlined stack-label hide-bottom-space v-model="form.valuation" type="number" :label="$t('labborrow.valuation')" @input="syncDeposit" />

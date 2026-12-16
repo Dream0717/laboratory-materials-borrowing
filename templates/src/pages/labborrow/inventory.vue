@@ -161,6 +161,14 @@
                                     :label="$t('labborrow.resale')"
                                     @click="openDirectResale(item)"
                                   />
+                                  <q-btn
+                                    v-if="item.status === 'in_stock'"
+                                    dense
+                                    flat
+                                    color="negative"
+                                    :label="$t('labborrow.damage')"
+                                    @click="openDirectDamage(item)"
+                                  />
                                   <q-btn dense flat color="primary" :label="$t('labborrow.edit_deposit')" @click="openDeposit(item)" />
                                   <q-btn
                                     v-if="isManager"
@@ -380,6 +388,20 @@
         </q-card-actions>
       </q-card>
     </q-dialog>
+
+    <q-dialog v-model="damageDlg" persistent>
+      <q-card style="min-width: 420px; max-width: 560px">
+        <q-card-section class="text-h6">{{ $t('labborrow.damage') }}</q-card-section>
+        <q-card-section class="form-stack q-gutter-sm">
+          <div class="text-caption">{{ damageRow.product_name }} / {{ damageRow.serial_no }}</div>
+          <q-input dense outlined type="textarea" autogrow v-model="damageReason" :label="$t('labborrow.damage_reason')" />
+        </q-card-section>
+        <q-card-actions align="right">
+          <q-btn flat :label="$t('cancel')" v-close-popup />
+          <q-btn color="negative" :label="$t('submit')" :loading="damageSubmitting" @click="submitDirectDamage" />
+        </q-card-actions>
+      </q-card>
+    </q-dialog>
   </div>
 </template>
 
@@ -388,6 +410,7 @@ import { get, getauth, postauth, deleteauth, getfile } from 'boot/axios_request'
 import { LocalStorage, Notify } from 'quasar'
 import QrCodeDisplay from 'components/QrCodeDisplay.vue'
 import FileAttachInput from 'components/FileAttachInput.vue'
+import Bus from 'boot/bus.js'
 
 function cartStorageKey () {
   const id = LocalStorage.getItem('login_id') || 'guest'
@@ -435,6 +458,10 @@ export default {
       resaleFiles: [],
       resaleSubmitting: false,
       resaleForm: { customer_name: '' },
+      damageDlg: false,
+      damageRow: {},
+      damageReason: '',
+      damageSubmitting: false,
       form: {
         borrow_matter: '',
         use_org: '',
@@ -686,6 +713,30 @@ export default {
         this.load()
       }).catch(() => {
         this.resaleSubmitting = false
+      })
+    },
+    openDirectDamage (item) {
+      this.damageRow = item
+      this.damageReason = ''
+      this.damageDlg = true
+    },
+    submitDirectDamage () {
+      if (!(this.damageReason || '').trim()) {
+        Notify.create({ message: this.$t('labborrow.damage_reason_required'), color: 'warning' })
+        return
+      }
+      this.damageSubmitting = true
+      postauth('labborrow/damage/', {
+        material_id: this.damageRow.id,
+        reason: this.damageReason.trim()
+      }).then(res => {
+        Notify.create({ message: (res && res.detail) || this.$t('labborrow.damage_submitted'), color: 'positive' })
+        this.damageDlg = false
+        this.damageSubmitting = false
+        this.load()
+        Bus.$emit('refreshNotifyCounts')
+      }).catch(() => {
+        this.damageSubmitting = false
       })
     },
     openRatio () {

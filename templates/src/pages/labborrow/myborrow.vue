@@ -232,7 +232,6 @@
             autogrow
             v-model="damageReason"
             :label="$t('labborrow.damage_reason')"
-            :hint="$t('labborrow.damage_no_attachment_tip')"
           />
         </q-card-section>
         <q-card-actions align="right">

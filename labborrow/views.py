@@ -1332,32 +1332,46 @@ class DamageView(APIView):
         actor = actor_staff(request)
         if not actor:
             raise APIException({'detail': '未找到当前操作人'})
-        borrow_id = int(request.data.get('borrow_id') or 0)
-        borrow = BorrowModel.objects.filter(
-            id=borrow_id, openid=request.auth.openid, is_delete=False
-        ).first()
-        if not borrow or borrow.status != 'borrowed':
-            raise APIException({'detail': '当前借用单不可报损'})
-        if not request_is_manager(request) and borrow.borrower_staff_id != actor.id:
-            raise APIException({'detail': '不能为其他员工的借用单报损'})
-        material = MaterialModel.objects.filter(
-            id=borrow.material_id, openid=request.auth.openid, is_delete=False
-        ).first()
-        if not material or material.status != 'borrowed':
-            raise APIException({'detail': '当前物料不可报损'})
-        # 已有待审报损则拒绝重复提交
-        if DamageModel.objects.filter(
-            openid=request.auth.openid, borrow_id=borrow.id, is_delete=False, status='pending'
-        ).exists():
-            raise APIException({'detail': '该借用单已有待审批的报损申请'})
         reason = str(request.data.get('reason') or '').strip()
         if not reason:
             raise APIException({'detail': '请填写报损原因'})
+        borrow_id = int(request.data.get('borrow_id') or 0)
+        material_id = int(request.data.get('material_id') or 0)
+        borrow = None
+        material = None
+        if borrow_id:
+            borrow = BorrowModel.objects.filter(
+                id=borrow_id, openid=request.auth.openid, is_delete=False
+            ).first()
+            if not borrow or borrow.status != 'borrowed':
+                raise APIException({'detail': '当前借用单不可报损'})
+            if not request_is_manager(request) and borrow.borrower_staff_id != actor.id:
+                raise APIException({'detail': '不能为其他员工的借用单报损'})
+            material = MaterialModel.objects.filter(
+                id=borrow.material_id, openid=request.auth.openid, is_delete=False
+            ).first()
+            if not material or material.status != 'borrowed':
+                raise APIException({'detail': '当前物料不可报损'})
+            if DamageModel.objects.filter(
+                openid=request.auth.openid, borrow_id=borrow.id, is_delete=False, status='pending'
+            ).exists():
+                raise APIException({'detail': '该借用单已有待审批的报损申请'})
+        else:
+            material = MaterialModel.objects.filter(
+                id=material_id, openid=request.auth.openid, is_delete=False
+            ).first()
+            if not material or material.status != 'in_stock':
+                raise APIException({'detail': '只有在库物料可直接报损'})
+            if DamageModel.objects.filter(
+                openid=request.auth.openid, material_id=material.id, borrow_id=0,
+                is_delete=False, status='pending'
+            ).exists():
+                raise APIException({'detail': '该物料已有待审批的报损申请'})
         is_mgr = request_is_manager(request)
         with transaction.atomic():
             obj = DamageModel.objects.create(
                 material_id=material.id,
-                borrow_id=borrow.id,
+                borrow_id=borrow.id if borrow else 0,
                 applicant_staff_id=actor.id,
                 applicant_name=actor.real_name or actor.staff_name,
                 reason=reason,
@@ -1367,7 +1381,8 @@ class DamageView(APIView):
             if is_mgr:
                 material.status = 'maintenance'
                 material.save(update_fields=['status', 'update_time'])
-                BorrowModel.objects.filter(id=borrow.id).update(status='converted_to_damage')
+                if borrow:
+                    BorrowModel.objects.filter(id=borrow.id).update(status='converted_to_damage')
                 detail = '报损已直接生效'
             else:
                 material.status = 'pending_damage'
@@ -1391,12 +1406,13 @@ class DamageActionView(APIView):
         with transaction.atomic():
             obj.save()
             if material:
-                material.status = 'maintenance' if approved else 'borrowed'
+                if approved:
+                    material.status = 'maintenance'
+                else:
+                    material.status = 'borrowed' if obj.borrow_id else 'in_stock'
                 material.save(update_fields=['status', 'update_time'])
             if approved and obj.borrow_id:
                 BorrowModel.objects.filter(id=obj.borrow_id).update(status='converted_to_damage')
-            elif (not approved) and obj.borrow_id:
-                BorrowModel.objects.filter(id=obj.borrow_id, status='borrowed').update(status='borrowed')
         return Response({'detail': '报损审批已处理', 'result': DamageSerializer(obj).data})
 
 
