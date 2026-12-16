@@ -107,12 +107,14 @@ export default {
     product_type: 'Product Type',
     product_name: 'Product Name',
     serial_no: 'Serial No',
-    barcode: 'Barcode',
-    barcode_tip: 'Barcode = product name + serial (letters/digits only, no product type)',
-    barcode_print_tip: 'Copy this string for barcode printing, e.g. MVCS20010GCDA6381749',
-    barcode_required: 'Please enter barcode',
-    show_barcode: 'Show Barcode',
-    stock_search: 'Search name / serial / barcode',
+    barcode: 'QR Code',
+    barcode_tip: 'The QR code keeps the existing payload: product name and serial joined together with symbols removed. Product type is excluded.',
+    barcode_print_tip: 'The QR code contains the existing product identification text and can be read by a scanner.',
+    barcode_required: 'Scan or enter the QR code contents',
+    show_barcode: 'View QR Code',
+    stock_search: 'Search name / serial / QR code contents',
+    export_serials: 'Export Product Serials',
+    popup_blocked: 'The print window was blocked. Allow pop-ups and try again.',
     valuation: 'Valuation',
     deposit_amount: 'Deposit',
     location: 'Location',
@@ -161,7 +163,7 @@ export default {
     add_row: 'Add Row',
     batch_need_row: 'Please fill at least one complete row',
     batch_ok: 'Inbound {count} items',
-    scan_tip: 'Use scanner focus input or paste barcode',
+    scan_tip: 'Use a scanner or paste the QR code contents',
     lookup: 'Lookup',
     go_catalog: 'Open Ledger',
     mine: 'Mine',
@@ -279,7 +281,7 @@ export default {
     ,extend_agree: 'Approve Extend'
     ,extend_approve_tab: 'Extend Approval'
     ,confirm_password: 'Confirm password'
-    ,print_barcode: 'Print barcode'
+    ,print_barcode: 'Print QR Code'
     ,add_serial: 'Add serial'
     ,serial_n: 'Serial {n}'
     ,location_lab: 'Lab'
@@ -934,7 +936,7 @@ export default {
     feature_1: 'Material ledger',
     feature_1_desc: 'One item one code, query and manage stock by type, name, and serial number.',
     feature_2: 'Borrow & return',
-    feature_2_desc: 'Locate materials by barcode scan or manual input for signed borrow and return acceptance.',
+    feature_2_desc: 'Locate materials by QR code scan or manual input for signed borrowing and return acceptance.',
     feature_3: 'Deposit approval',
     feature_3_desc: 'Show payment QR, upload screenshots, confirm and admin approve before release.',
     feature_4: 'Due reminders',

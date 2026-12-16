@@ -1,6 +1,7 @@
 import os
 import mimetypes
 import uuid
+from io import BytesIO
 from urllib.parse import quote
 from datetime import datetime, timedelta
 from decimal import Decimal
@@ -20,6 +21,8 @@ from rest_framework.views import APIView
 from django.http import FileResponse, Http404
 from django.utils._os import safe_join
 from django_filters.rest_framework import DjangoFilterBackend
+from openpyxl import Workbook
+from openpyxl.styles import Font
 
 from utils.page import MyPageNumberPagination
 from .filter import MaterialFilter, BorrowFilter
@@ -59,6 +62,13 @@ def request_is_manager(request):
     from staff.roles import is_manager_role
     actor = actor_staff(request)
     return bool(actor and is_manager_role(actor.staff_type))
+
+
+def request_is_system(request):
+    from staff.apply_views import actor_staff
+    from staff.roles import MASTER, normalize_role
+    actor = actor_staff(request)
+    return bool(actor and normalize_role(actor.staff_type) == MASTER)
 
 
 def strip_barcode_fields(payload):
@@ -108,6 +118,46 @@ def find_material_by_barcode(openid, code):
 
 LOCATION_OPTIONS = ('实验室', '虚拟库')
 DEFAULT_DEPOSIT_RATIO = 0.4
+
+
+class MaterialSerialExportView(APIView):
+    """仅 system 可导出当前租户的产品序列号 Excel。"""
+
+    def get(self, request, *args, **kwargs):
+        if not request_is_system(request):
+            return Response({'detail': '仅 system 可导出产品序列号'}, status=403)
+
+        workbook = Workbook()
+        sheet = workbook.active
+        sheet.title = '产品序列号'
+        sheet.append(['序列号', '显示值'])
+        for cell in sheet[1]:
+            cell.font = Font(bold=True)
+
+        materials = MaterialModel.objects.filter(
+            openid=request.auth.openid,
+            is_delete=False,
+        ).order_by('serial_no', 'id').values_list('serial_no', flat=True)
+        for serial_no in materials.iterator():
+            serial_no = str(serial_no or '')
+            sheet.append([serial_no, serial_no[-9:]])
+            sheet.cell(row=sheet.max_row, column=1).number_format = '@'
+            sheet.cell(row=sheet.max_row, column=2).number_format = '@'
+
+        sheet.column_dimensions['A'].width = 28
+        sheet.column_dimensions['B'].width = 18
+        sheet.freeze_panes = 'A2'
+        sheet.auto_filter.ref = sheet.dimensions
+
+        output = BytesIO()
+        workbook.save(output)
+        output.seek(0)
+        return FileResponse(
+            output,
+            as_attachment=True,
+            filename='产品序列号.xlsx',
+            content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        )
 
 
 def get_deposit_ratio(openid):

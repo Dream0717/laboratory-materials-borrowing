@@ -102,12 +102,14 @@ export default {
     product_type: '产品类型',
     product_name: '产品名称',
     serial_no: '序列号',
-    barcode: '业务条码',
-    barcode_tip: '条码由产品名称+序列号生成，并去掉连字符等符号（不含产品类型）',
-    barcode_print_tip: '可复制该字符串用于条码打印，例如 MVCS20010GCDA6381749',
-    barcode_required: '请输入条码',
-    show_barcode: '查看条码',
-    stock_search: '搜索名称/序列号/条码',
+    barcode: '业务二维码',
+    barcode_tip: '二维码保存的内容不变，仍为产品名称与序列号拼接后去除符号的字符串（不含产品类型）',
+    barcode_print_tip: '二维码内容仍为原业务识别字符串，可扫码读取',
+    barcode_required: '请扫描或输入二维码内容',
+    show_barcode: '查看二维码',
+    stock_search: '搜索名称/序列号/二维码内容',
+    export_serials: '导出产品序列号',
+    popup_blocked: '打印窗口被浏览器拦截，请允许弹出窗口后重试',
     valuation: '估值',
     deposit_amount: '应缴押金',
     location: '存放位置',
@@ -156,7 +158,7 @@ export default {
     add_row: '增加序列号',
     batch_need_row: '请至少添加一条序列号',
     batch_ok: '成功入库 {count} 件',
-    scan_tip: '支持扫码枪焦点输入，或手动粘贴业务条码后查询',
+    scan_tip: '支持扫码枪焦点输入二维码内容，或手动粘贴内容后查询',
     lookup: '查询物料',
     go_catalog: '打开台账',
     mine: '我的',
@@ -274,7 +276,7 @@ export default {
     ,extend_agree: '同意延期'
     ,extend_approve_tab: '延期审批'
     ,confirm_password: '确认密码'
-    ,print_barcode: '打印条码'
+    ,print_barcode: '打印二维码'
     ,add_serial: '增加序列号'
     ,serial_n: '序列号 {n}'
     ,location_lab: '实验室'
@@ -933,7 +935,7 @@ export default {
     feature_1: '物料台账',
     feature_1_desc: '一物一码建档，按产品类型、名称、序列号查询与管理库存状态。',
     feature_2: '借用归还',
-    feature_2_desc: '通过条码扫入或手输定位物料，完成借用、归还验收与署名挂账。',
+    feature_2_desc: '通过扫描二维码或手动输入内容定位物料，完成借用、归还验收与署名挂账。',
     feature_3: '押金审批',
     feature_3_desc: '展示收款码、上传付款截图，经借用人确认与管理员审批后放行。',
     feature_4: '到期提醒',

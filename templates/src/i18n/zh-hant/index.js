@@ -107,12 +107,14 @@ export default {
     product_type: '產品類型',
     product_name: '產品名稱',
     serial_no: '序列號',
-    barcode: '業務條碼',
-    barcode_tip: '條碼由產品名稱+序列號生成，並去掉連字元等符號（不含產品類型）',
-    barcode_print_tip: '可複製該字串用於條碼列印，例如 MVCS20010GCDA6381749',
-    barcode_required: '請輸入條碼',
-    show_barcode: '查看條碼',
-    stock_search: '搜尋名稱/序列號/條碼',
+    barcode: '業務二維碼',
+    barcode_tip: '二維碼保存的內容不變，仍為產品名稱與序列號拼接後去除符號的字串（不含產品類型）',
+    barcode_print_tip: '二維碼內容仍為原業務識別字串，可掃碼讀取',
+    barcode_required: '請掃描或輸入二維碼內容',
+    show_barcode: '查看二維碼',
+    stock_search: '搜尋名稱/序列號/二維碼內容',
+    export_serials: '匯出產品序列號',
+    popup_blocked: '列印視窗遭瀏覽器封鎖，請允許彈出視窗後重試',
     valuation: '估值',
     deposit_amount: '應繳押金',
     location: '存放位置',
@@ -161,7 +163,7 @@ export default {
     add_row: '增加序列號',
     batch_need_row: '請至少添加一條序列號',
     batch_ok: '成功入庫 {count} 件',
-    scan_tip: '支援掃碼槍焦點輸入，或手動貼上業務條碼後查詢',
+    scan_tip: '支援掃碼槍焦點輸入二維碼內容，或手動貼上內容後查詢',
     lookup: '查詢物料',
     go_catalog: '打開台帳',
     mine: '我的',
@@ -279,7 +281,7 @@ export default {
     ,extend_agree: '同意延期'
     ,extend_approve_tab: '延期審批'
     ,confirm_password: '確認密碼'
-    ,print_barcode: '列印條碼'
+    ,print_barcode: '列印二維碼'
     ,add_serial: '增加序列號'
     ,serial_n: '序列號 {n}'
     ,location_lab: '實驗室'
@@ -939,7 +941,7 @@ export default {
     feature_1: '物料台帳',
     feature_1_desc: '一物一碼建檔，依產品類型、名稱、序列號查詢與管理庫存狀態。',
     feature_2: '借用歸還',
-    feature_2_desc: '透過條碼掃入或手輸定位物料，完成借用、歸還驗收與署名掛帳。',
+    feature_2_desc: '透過掃描二維碼或手動輸入內容定位物料，完成借用、歸還驗收與署名掛帳。',
     feature_3: '押金審批',
     feature_3_desc: '展示收款碼、上傳付款截圖，經借用人確認與管理員審批後放行。',
     feature_4: '到期提醒',

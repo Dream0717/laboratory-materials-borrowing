@@ -18,6 +18,7 @@
           <q-btn-group push>
             <q-btn :label="$t('refresh')" icon="refresh" @click="load" />
             <q-btn v-if="isManager" outline color="primary" :label="$t('labborrow.deposit_ratio')" icon="percent" @click="openRatio" />
+            <q-btn v-if="isSystem" outline color="positive" icon="download" :label="$t('labborrow.export_serials')" @click="downloadSerials" />
           </q-btn-group>
           <q-space />
           <q-btn
@@ -162,7 +163,7 @@
                                   dense
                                   flat
                                   color="purple"
-                                  icon="view_week"
+                                  icon="qr_code_2"
                                   @click="showBarcode(item)"
                                 />
                                 <q-btn
@@ -315,7 +316,7 @@
       <q-card style="min-width: 360px">
         <q-card-section class="text-h6">{{ $t('labborrow.show_barcode') }}</q-card-section>
         <q-card-section>
-          <barcode-display :value="barcodeRow.barcode" />
+          <qr-code-display :value="barcodeRow.barcode" :height="280" />
         </q-card-section>
         <q-card-actions align="right">
           <q-btn flat :label="$t('close')" v-close-popup />
@@ -342,9 +343,9 @@
 </template>
 
 <script>
-import { get, getauth, postauth, deleteauth } from 'boot/axios_request'
+import { get, getauth, postauth, deleteauth, getfile } from 'boot/axios_request'
 import { LocalStorage, Notify } from 'quasar'
-import BarcodeDisplay from 'components/BarcodeDisplay.vue'
+import QrCodeDisplay from 'components/QrCodeDisplay.vue'
 import FileAttachInput from 'components/FileAttachInput.vue'
 
 function cartStorageKey () {
@@ -354,7 +355,7 @@ function cartStorageKey () {
 
 export default {
   name: 'Pagestocklist',
-  components: { BarcodeDisplay, FileAttachInput },
+  components: { QrCodeDisplay, FileAttachInput },
   data () {
     return {
       loading: false,
@@ -408,6 +409,10 @@ export default {
       if (!this.isAuthenticated) return false
       const t = LocalStorage.getItem('staff_type') || ''
       return ['Master', 'Admin', '总管', '管理员', 'system'].includes(t)
+    },
+    isSystem () {
+      if (!this.isAuthenticated) return false
+      return ['Master', '总管', 'system'].includes(LocalStorage.getItem('staff_type') || '')
     },
     displayName () {
       return LocalStorage.getItem('real_name') || LocalStorage.getItem('login_name') || ''
@@ -694,7 +699,40 @@ export default {
       this.barcodeRow = row
       this.barcodeDlg = true
     },
-    printBarcode () {},
+    downloadSerials () {
+      if (!this.isSystem) return
+      getfile('labborrow/material/export_serials/', { responseType: 'blob' }).then(response => {
+        const blob = response.data instanceof Blob
+          ? response.data
+          : new Blob([response.data], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })
+        const url = window.URL.createObjectURL(blob)
+        const link = document.createElement('a')
+        link.href = url
+        link.download = '产品序列号.xlsx'
+        document.body.appendChild(link)
+        link.click()
+        document.body.removeChild(link)
+        window.URL.revokeObjectURL(url)
+      })
+    },
+    printBarcode () {
+      const canvas = this.$el.querySelector('.qrcode-canvas')
+      if (!canvas || !this.barcodeRow.barcode) return
+      const printWindow = window.open('', '_blank')
+      if (!printWindow) {
+        Notify.create({ message: this.$t('labborrow.popup_blocked'), color: 'negative' })
+        return
+      }
+      const image = canvas.toDataURL('image/png')
+      const title = String(this.barcodeRow.serial_no || '').replace(/[&<>"']/g, '')
+      printWindow.onload = () => {
+        printWindow.focus()
+        printWindow.print()
+        printWindow.close()
+      }
+      printWindow.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${title}</title><style>body{font-family:sans-serif;text-align:center;padding:24px}img{width:280px;height:280px;image-rendering:pixelated}p{word-break:break-all}</style></head><body><img src="${image}" alt="QR Code"><p>${title}</p></body></html>`)
+      printWindow.document.close()
+    },
     removeRow (row) {
       if (!this.isManager) return
       this.$q.dialog({

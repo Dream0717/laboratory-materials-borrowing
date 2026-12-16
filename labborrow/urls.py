@@ -9,6 +9,7 @@ urlpatterns = [
     path('material/batch_inbound/', views.MaterialViewSet.as_view({
         'post': 'batch_inbound',
     }), name='lab_material_batch'),
+    path('material/export_serials/', views.MaterialSerialExportView.as_view(), name='lab_material_export_serials'),
     path('material/by_barcode/', views.MaterialViewSet.as_view({
         'get': 'by_barcode',
     }), name='lab_material_barcode'),

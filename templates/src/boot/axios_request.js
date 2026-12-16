@@ -443,8 +443,8 @@ function scanpostauth (url, data) {
   return axiosInstanceAuthScan.post(url, data)
 }
 
-function getfile (url) {
-  return axiosFile.get(url)
+function getfile (url, config = {}) {
+  return axiosFile.get(url, config)
 }
 
 Vue.prototype.$axios = axios

@@ -662,7 +662,7 @@ export default {
       const tasks = []
       for (const row of filled) {
         const code = String(row.scan || '').trim()
-        // 允许扫到任意框：按序列号/条码匹配本组物料
+        // 允许扫到任意框：按序列号/二维码内容匹配本组物料
         let target = this.returnScanRows.find(r =>
           !used.has(r.id) && (r.serial_no === code || r.barcode === code)
         )
