@@ -1,0 +1,32 @@
+{
+  "pages": [
+    "pages/login/login",
+    "pages/inventory/inventory",
+    "pages/borrow/borrow",
+    "pages/profile/profile",
+    "pages/admin/admin",
+    "pages/web/web"
+  ],
+  "window": {
+    "navigationBarTitleText": "实验室物料借用",
+    "navigationBarBackgroundColor": "#1556a8",
+    "navigationBarTextStyle": "white",
+    "backgroundColor": "#f5f7fa"
+  },
+  "tabBar": {
+    "color": "#667085",
+    "selectedColor": "#1556a8",
+    "backgroundColor": "#ffffff",
+    "list": [
+      { "pagePath": "pages/inventory/inventory", "text": "库存" },
+      { "pagePath": "pages/borrow/borrow", "text": "我的借用" },
+      { "pagePath": "pages/profile/profile", "text": "我的" }
+    ]
+  },
+  "permission": {
+    "scope.camera": { "desc": "扫码归还实验室物料" },
+    "scope.writePhotosAlbum": { "desc": "保存付款截图或物料码" }
+  },
+  "requiredPrivateInfos": ["chooseImage", "scanCode"],
+  "sitemapLocation": "sitemap.json"
+}

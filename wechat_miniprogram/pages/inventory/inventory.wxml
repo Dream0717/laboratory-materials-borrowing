@@ -1,0 +1,22 @@
+<view class="page">
+  <view class="search"><input value="{{keyword}}" placeholder="搜索名称、序列号或二维码内容" confirm-type="search" bindinput="onSearch" bindconfirm="load" /><text bindtap="load">⌕</text></view>
+  <view wx:if="{{!auth}}" class="card muted">当前为访客模式，仅可查询库存。登录后可申请借用和办理业务。</view>
+  <view wx:if="{{error}}" class="card error">{{error}} <text bindtap="load">重试</text></view>
+  <view wx:if="{{loading}}" class="card muted">正在加载库存…</view>
+  <view wx:for="{{types}}" wx:key="product_type" class="card">
+    <view class="row" bindtap="toggleType" data-type="{{item.product_type}}">
+      <view><view class="title">{{item.product_type}}</view><view class="muted">{{item.products.length}} 个产品</view></view>
+      <view class="pill">总 {{item.total_qty}} · 现有 {{item.onhand_qty}} · 借用 {{item.borrow_qty}}</view>
+    </view>
+    <view wx:if="{{item.open}}" class="product-list">
+      <view wx:for="{{item.products}}" wx:for-item="product" wx:key="product_name" class="product">
+        <view class="row"><view class="product-name">{{product.product_name}}</view><text class="muted">{{product.onhand_qty}} 件可借</text></view>
+        <view wx:for="{{product.items}}" wx:for-item="material" wx:key="id" class="serial-row">
+          <view><view>{{material.serial_no}}</view><view class="muted">{{material.location || '—'}} · {{material.status_label}}</view></view>
+          <button wx:if="{{auth && material.status === 'in_stock'}}" size="mini" class="borrow-button" data-id="{{material.id}}" data-name="{{product.product_name}}" data-serial="{{material.serial_no}}" bindtap="borrow">借用</button>
+        </view>
+      </view>
+    </view>
+  </view>
+  <view wx:if="{{!loading && !types.length}}" class="card muted">没有匹配的库存</view>
+</view>

@@ -1,0 +1,11 @@
+page { background: #f5f7fa; color: #17212f; font-size: 28rpx; }
+.page { padding: 24rpx; }
+.card { padding: 24rpx; margin-bottom: 20rpx; background: #fff; border: 1rpx solid #e5eaf0; border-radius: 18rpx; }
+.title { font-size: 34rpx; font-weight: 700; }
+.muted { color: #667085; font-size: 24rpx; }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 16rpx; }
+.button { margin-top: 20rpx; color: #fff; background: #1556a8; border-radius: 12rpx; font-size: 28rpx; }
+.button[disabled] { opacity: .55; }
+.button.secondary { color: #1556a8; background: #e9f1fb; }
+input, textarea { box-sizing: border-box; width: 100%; padding: 20rpx; margin-top: 18rpx; background: #fff; border: 1rpx solid #d0d5dd; border-radius: 10rpx; }
+.pill { padding: 6rpx 14rpx; color: #1556a8; background: #e9f1fb; border-radius: 999rpx; font-size: 22rpx; }

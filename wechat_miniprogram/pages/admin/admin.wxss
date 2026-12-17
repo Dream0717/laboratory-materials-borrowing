@@ -1,0 +1,9 @@
+.filters { white-space: nowrap; margin-bottom: 18rpx; }
+.filter-row { display: inline-flex; gap: 10rpx; }
+.filter { padding: 12rpx 20rpx; color: #475467; background: white; border-radius: 999rpx; }
+.filter.selected { color: #fff; background: #1556a8; }
+.small { font-size: 28rpx; }
+.actions { display: flex; gap: 12rpx; margin-top: 18rpx; }
+.action-button { margin: 0; color: #1556a8; background: #e9f1fb; }
+.reject-button { margin: 0; color: #b42318; background: #fef3f2; }
+.error { color: #b42318; }

@@ -1,0 +1,7 @@
+.login-page { min-height: 90vh; display: flex; align-items: center; }
+.login-card { width: 100%; }
+.brand { color: #f07816; font-size: 26rpx; font-weight: 800; letter-spacing: 2rpx; text-align: center; }
+.login-card .title { margin-top: 14rpx; text-align: center; }
+.login-card .muted { margin-top: 10rpx; text-align: center; }
+.error { margin-top: 16rpx; color: #c62828; }
+.note { line-height: 1.6; }

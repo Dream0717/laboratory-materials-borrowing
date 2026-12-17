@@ -1,0 +1,10 @@
+{
+  "description": "HIKROBOT Laboratory Materials Borrowing Mini Program",
+  "miniprogramRoot": "./",
+  "compileType": "miniprogram",
+  "libVersion": "3.7.12",
+  "appid": "touristappid",
+  "projectname": "hikrobot-labborrow",
+  "setting": { "urlCheck": true, "es6": true, "minified": true, "compileHotReLoad": true },
+  "condition": {}
+}

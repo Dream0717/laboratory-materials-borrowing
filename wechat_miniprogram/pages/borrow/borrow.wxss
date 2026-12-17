@@ -1,0 +1,9 @@
+.item-line { padding: 14rpx 0; border-bottom: 1rpx solid #eaecf0; }
+.section-heading { margin: 28rpx 4rpx 16rpx; }
+.small { font-size: 28rpx; }
+.actions { display: flex; flex-wrap: wrap; gap: 10rpx; margin-top: 18rpx; }
+.action-button, .danger-button { margin: 0; color: #1556a8; background: #e9f1fb; font-size: 22rpx; }
+.danger-button { color: #b42318; background: #fef3f2; }
+.error { color: #b42318; }
+.payment-card { text-align: center; }
+.payment-code { width: 360rpx; height: 360rpx; margin: 18rpx auto; display: block; }

@@ -1,0 +1,13 @@
+<view class="page login-page">
+  <view class="card login-card">
+    <view class="brand">HIKROBOT</view>
+    <view class="title">实验室物料借用</view>
+    <view class="muted">使用现有系统账号登录，共用 Web 端业务数据</view>
+    <input value="{{name}}" placeholder="账号" bindinput="onName" confirm-type="next" />
+    <input value="{{password}}" password placeholder="密码" bindinput="onPassword" confirm-type="done" bindconfirm="submit" />
+    <view wx:if="{{error}}" class="error">{{error}}</view>
+    <button class="button" loading="{{loading}}" disabled="{{loading}}" bindtap="submit">登录</button>
+    <button class="button secondary" bindtap="browse">先查询库存</button>
+    <view class="muted note">按系统现有单设备会话规则，重新登录会更新当前账户会话。</view>
+  </view>
+</view>

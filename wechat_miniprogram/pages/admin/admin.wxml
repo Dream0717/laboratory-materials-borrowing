@@ -1,0 +1,14 @@
+<view class="page">
+  <scroll-view scroll-x class="filters"><view class="filter-row">
+    <view wx:for="{{filters}}" wx:key="key" class="filter {{filter === item.key ? 'selected' : ''}}" data-key="{{item.key}}" bindtap="selectFilter">{{item.label}}</view>
+  </view></scroll-view>
+  <view wx:if="{{error}}" class="card error">{{error}}</view>
+  <view wx:if="{{loading}}" class="card muted">正在加载…</view>
+  <view wx:for="{{rows}}" wx:key="id" class="card">
+    <view class="row"><view class="title small">{{item.product_name || item.customer_name || item.material_id || '申请'}}</view><text class="pill">{{item.status_label || item.status}}</text></view>
+    <view class="muted">序列号 {{item.serial_no || item.material_id}} · {{item.borrower_name || item.applicant_name}}</view>
+    <view class="muted">{{item.borrow_matter || item.reason || item.customer_name}}</view>
+    <view class="actions"><button size="mini" class="action-button" data-id="{{item.id}}" data-action="pass" bindtap="act">通过 / 确认</button><button wx:if="{{filter !== 'pending_return'}}" size="mini" class="reject-button" data-id="{{item.id}}" data-action="reject" bindtap="act">驳回</button></view>
+  </view>
+  <view wx:if="{{!loading && !rows.length}}" class="card muted">暂无待处理申请</view>
+</view>

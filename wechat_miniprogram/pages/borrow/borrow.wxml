@@ -1,0 +1,35 @@
+<view class="page">
+  <view wx:if="{{showPaymentCode}}" class="card payment-card">
+    <view class="title">付款收款码</view>
+    <image src="{{paymentCodeUrl}}" mode="aspectFit" class="payment-code" />
+    <button class="button secondary" data-id="{{depositId}}" bindtap="chooseDepositImage">选择付款截图</button>
+  </view>
+  <view wx:if="{{pendingMaterials.length}}" class="card">
+    <view class="row"><view class="title">发起借用</view><text class="muted" bindtap="clearPending">清空</text></view>
+    <view wx:for="{{pendingMaterials}}" wx:key="id" class="item-line">{{item.product_name}} · {{item.serial_no}}</view>
+    <input value="{{form.borrow_matter}}" placeholder="借用事宜" data-field="borrow_matter" bindinput="onFormInput" />
+    <input value="{{form.use_org}}" placeholder="使用单位" data-field="use_org" bindinput="onFormInput" />
+    <input value="{{form.start_date}}" placeholder="使用开始日期 YYYY-MM-DD" data-field="start_date" bindinput="onFormInput" />
+    <input value="{{form.due_date}}" placeholder="归还日期 YYYY-MM-DD" data-field="due_date" bindinput="onFormInput" />
+    <textarea value="{{form.usage_purpose}}" placeholder="用途" data-field="usage_purpose" bindinput="onFormInput" />
+    <input value="{{form.responsible_person}}" placeholder="责任人" data-field="responsible_person" bindinput="onFormInput" />
+    <input value="{{form.borrower_name}}" placeholder="借用人员" data-field="borrower_name" bindinput="onFormInput" />
+    <button class="button" loading="{{submitting}}" bindtap="submitBorrow">提交借用申请</button>
+  </view>
+  <view class="row section-heading"><view class="title">借用记录</view><text class="muted" bindtap="load">刷新</text></view>
+  <view wx:if="{{!auth}}" class="card muted">登录后查看你的借用记录。</view>
+  <view wx:for="{{borrows}}" wx:key="id" class="card">
+    <view class="row"><view class="title small">{{item.product_name || item.product_label || '物料'}}</view><text class="pill">{{item.status_label || item.status}}</text></view>
+    <view class="muted">序列号：{{item.serial_no}} · 押金 {{item.deposit_amount}}</view>
+    <view class="muted">{{item.start_date}} 至 {{item.due_date}}</view>
+    <view class="actions">
+      <button wx:if="{{item.status === 'pending_deposit' || item.status === 'rejected'}}" size="mini" class="action-button" data-id="{{item.id}}" bindtap="openDeposit">提交押金</button>
+      <button wx:if="{{item.status === 'borrowed'}}" size="mini" class="action-button" data-id="{{item.id}}" data-days="7" bindtap="extend">申请延期 7 天</button>
+      <button wx:if="{{item.status === 'borrowed'}}" size="mini" class="action-button" data-id="{{item.id}}" data-serial="{{item.serial_no}}" data-barcode="{{item.barcode}}" bindtap="returnScan">扫码归还</button>
+      <button wx:if="{{item.status === 'pending_deposit' || item.status === 'pending_approve' || item.status === 'rejected'}}" size="mini" class="danger-button" data-id="{{item.id}}" bindtap="cancelBorrow">取消申请</button>
+    </view>
+  </view>
+  <view wx:if="{{error}}" class="card error">{{error}}</view>
+  <view wx:if="{{auth && !loading && !borrows.length}}" class="card muted">暂无借用记录</view>
+  <view wx:if="{{loading}}" class="card muted">正在加载…</view>
+</view>

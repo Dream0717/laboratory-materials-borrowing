@@ -1,0 +1,22 @@
+<view class="page">
+  <view wx:if="{{!auth}}" class="card">
+    <view class="title">登录后使用完整功能</view>
+    <button class="button" bindtap="login">登录</button>
+  </view>
+  <view wx:else class="card">
+    <view class="title">{{profile.real_name || profile.staff_name || auth.real_name || auth.name}}</view>
+    <view class="muted">{{profile.staff_type_label || auth.staff_type_label || auth.staff_type}}</view>
+    <view class="line">账号：{{profile.staff_name || auth.name}}</view>
+    <view class="line">邮箱：{{profile.email || '未填写'}}</view>
+    <view class="line">我的借用物料：{{materials.length}} 件</view>
+    <button class="button secondary" bindtap="editProfile">修改邮箱 / 密码</button>
+    <button wx:if="{{isManager}}" class="button secondary" bindtap="openAdmin">管理审批</button>
+    <button class="button secondary" bindtap="openWebSystem">打开完整业务界面</button>
+    <button class="button danger" bindtap="logout">退出登录</button>
+  </view>
+  <view wx:if="{{auth}}" class="title section-title">我的物料</view>
+  <view wx:for="{{materials}}" wx:key="id" class="card material-card">
+    <view>{{item.product_name}}</view><view class="muted">{{item.serial_no}} · {{item.status}} · 到期 {{item.due_date}}</view>
+  </view>
+  <view wx:if="{{error}}" class="card error">{{error}}</view>
+</view>
