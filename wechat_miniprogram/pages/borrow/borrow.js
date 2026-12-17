@@ -36,6 +36,10 @@ Page({
     this.setData({ pendingMaterials: [] })
   },
   async submitBorrow() {
+    if (!this.data.auth) {
+      this.setData({ error: '请先登录后再提交借用申请' })
+      return
+    }
     const form = this.data.form
     if (!form.borrow_matter || !form.use_org || !form.usage_purpose || !form.responsible_person || !form.due_date) {
       return this.setData({ error: '请填写借用事宜、单位、用途、责任人和归还日期' })

@@ -1,4 +1,6 @@
-import 'package:flutter/material.dart';
+import 'dart:async';
+
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import 'src/api.dart';
@@ -80,15 +82,14 @@ class _LabBorrowAppState extends State<LabBorrowApp> {
       home: _loading
           ? const Scaffold(body: Center(child: CircularProgressIndicator()))
           : _auth.isEmpty
-              ? LoginPage(
-                  api: LabBorrowApi(),
-                  onLogin: _saveSession,
-                )
+              ? LoginPage(api: LabBorrowApi(), onLogin: _saveSession)
               : AppShell(
-                  api: LabBorrowApi(auth: _auth),
+                  api: LabBorrowApi(
+                    auth: _auth,
+                    onSessionExpired: () => unawaited(_logout()),
+                  ),
                   auth: _auth,
                   onLogout: _logout,
-                  onSessionExpired: _logout,
                 ),
     );
   }

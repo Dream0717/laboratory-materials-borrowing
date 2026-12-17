@@ -1,5 +1,17 @@
 const app = getApp()
 
+function expireSession(auth, statusCode, message) {
+  const expired = statusCode === 401 || /登录会话|登录已失效|请重新登录|其他设备|操作员不匹配/.test(String(message || ''))
+  if (!auth || !auth.session || !expired) return
+  app.globalData.auth = null
+  wx.removeStorageSync('labborrow_auth')
+  wx.showToast({ title: '登录已失效，请重新登录', icon: 'none' })
+  const pages = getCurrentPages()
+  if (!pages.length || pages[pages.length - 1].route !== 'pages/login/login') {
+    wx.reLaunch({ url: '/pages/login/login' })
+  }
+}
+
 function request(path, options = {}) {
   const auth = app.globalData.auth || wx.getStorageSync('labborrow_auth') || {}
   return new Promise((resolve, reject) => {
@@ -19,7 +31,9 @@ function request(path, options = {}) {
       success(response) {
         const body = response.data
         if (response.statusCode < 200 || response.statusCode >= 300 || (body && body.code && String(body.code) !== '200')) {
-          reject(new Error((body && (body.detail || body.msg)) || `请求失败（${response.statusCode}）`))
+          const message = (body && (body.detail || body.msg)) || `请求失败（${response.statusCode}）`
+          expireSession(auth, response.statusCode, message)
+          reject(new Error(message))
           return
         }
         resolve(body)
@@ -46,7 +60,9 @@ function upload(path, filePath, name = 'file') {
         let body
         try { body = JSON.parse(response.data) } catch (_) { body = {} }
         if (response.statusCode < 200 || response.statusCode >= 300) {
-          reject(new Error(body.detail || body.msg || `上传失败（${response.statusCode}）`))
+          const message = body.detail || body.msg || `上传失败（${response.statusCode}）`
+          expireSession(auth, response.statusCode, message)
+          reject(new Error(message))
           return
         }
         resolve(body)

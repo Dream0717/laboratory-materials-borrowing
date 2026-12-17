@@ -4,7 +4,7 @@
     <image src="{{paymentCodeUrl}}" mode="aspectFit" class="payment-code" />
     <button class="button secondary" data-id="{{depositId}}" bindtap="chooseDepositImage">选择付款截图</button>
   </view>
-  <view wx:if="{{pendingMaterials.length}}" class="card">
+  <view wx:if="{{auth && pendingMaterials.length}}" class="card">
     <view class="row"><view class="title">发起借用</view><text class="muted" bindtap="clearPending">清空</text></view>
     <view wx:for="{{pendingMaterials}}" wx:key="id" class="item-line">{{item.product_name}} · {{item.serial_no}}</view>
     <input value="{{form.borrow_matter}}" placeholder="借用事宜" data-field="borrow_matter" bindinput="onFormInput" />

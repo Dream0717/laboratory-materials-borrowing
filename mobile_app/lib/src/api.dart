@@ -17,9 +17,22 @@ class ApiException implements Exception {
   String toString() => message;
 }
 
+bool isExpiredSessionResponse(int statusCode, String message) =>
+    statusCode == 401 ||
+    message.contains('会话') ||
+    message.contains('请重新登录') ||
+    message.contains('其他设备') ||
+    message.contains('操作员不匹配');
+
 class LabBorrowApi {
-  LabBorrowApi({Map<String, String> auth = const {}}) : _auth = auth;
+  LabBorrowApi({
+    Map<String, String> auth = const {},
+    void Function()? onSessionExpired,
+  })  : _auth = auth,
+        _onSessionExpired = onSessionExpired;
   final Map<String, String> _auth;
+  final void Function()? _onSessionExpired;
+  bool _sessionExpiryReported = false;
 
   Map<String, String> get _headers => {
         'Accept': 'application/json',
@@ -42,16 +55,19 @@ class LabBorrowApi {
     if (response.statusCode >= 400) {
       final detail = body is Map ? body['detail'] ?? body['msg'] : null;
       final message = detail?.toString() ?? '请求失败（${response.statusCode}）';
-      if (response.statusCode == 401 ||
-          message.contains('会话') ||
-          message.contains('请重新登录') ||
-          message.contains('其他设备')) {
+      if (isExpiredSessionResponse(response.statusCode, message)) {
+        if (!_sessionExpiryReported) {
+          _sessionExpiryReported = true;
+          _onSessionExpired?.call();
+        }
         throw ApiException('登录状态已失效，请重新登录', statusCode: response.statusCode);
       }
       throw ApiException(message, statusCode: response.statusCode);
     }
     if (body is Map && body['code']?.toString() != '200') {
-      throw ApiException(body['detail']?.toString() ?? body['msg']?.toString() ?? '操作失败');
+      throw ApiException(
+        body['detail']?.toString() ?? body['msg']?.toString() ?? '操作失败',
+      );
     }
     return body;
   }
@@ -78,9 +94,14 @@ class LabBorrowApi {
     }
   }
 
-  Future<dynamic> upload(String path, File file, {String field = 'file'}) async {
+  Future<dynamic> upload(
+    String path,
+    File file, {
+    String field = 'file',
+  }) async {
     try {
-      final request = http.MultipartRequest('POST', _uri(path))..headers.addAll(_headers);
+      final request = http.MultipartRequest('POST', _uri(path))
+        ..headers.addAll(_headers);
       request.files.add(await http.MultipartFile.fromPath(field, file.path));
       final streamed = await request.send();
       final response = await http.Response.fromStream(streamed);
@@ -93,7 +114,10 @@ class LabBorrowApi {
   Future<Map<String, dynamic>> login(String name, String password) async {
     final response = await http.post(
       _uri('login/'),
-      headers: const {'Accept': 'application/json', 'Content-Type': 'application/json'},
+      headers: const {
+        'Accept': 'application/json',
+        'Content-Type': 'application/json',
+      },
       body: jsonEncode({'name': name.trim(), 'password': password}),
     );
     final result = _decode(response) as Map<String, dynamic>;
@@ -102,7 +126,9 @@ class LabBorrowApi {
 }
 
 List<Map<String, dynamic>> rowsOf(dynamic value) {
-  if (value is List) return value.whereType<Map>().map(Map<String, dynamic>.from).toList();
+  if (value is List) {
+    return value.whereType<Map>().map(Map<String, dynamic>.from).toList();
+  }
   if (value is Map) {
     final results = value['results'];
     if (results is List) return rowsOf(results);
@@ -111,4 +137,6 @@ List<Map<String, dynamic>> rowsOf(dynamic value) {
 }
 
 String stringOf(dynamic value, [String fallback = '—']) =>
-    value == null || value.toString().trim().isEmpty ? fallback : value.toString();
+    value == null || value.toString().trim().isEmpty
+        ? fallback
+        : value.toString();

@@ -21,6 +21,7 @@ Page({
     wx.showModal({ title: '打开完整业务界面', content: 'Web 工作区需要单独登录。系统按单设备会话规则工作，网页登录会使小程序当前会话失效。继续？', success: result => {
       if (!result.confirm) return
       wx.removeStorageSync('labborrow_auth')
+      wx.removeStorageSync('labborrow_pending_materials')
       getApp().globalData.auth = null
       this.setData({ auth: null })
       wx.navigateTo({ url: '/pages/web/web' })
@@ -30,6 +31,7 @@ Page({
     wx.showModal({ title: '退出登录', content: '退出后需要重新登录才能办理业务。', success: result => {
       if (!result.confirm) return
       wx.removeStorageSync('labborrow_auth')
+      wx.removeStorageSync('labborrow_pending_materials')
       getApp().globalData.auth = null
       this.setData({ auth: null, profile: {}, materials: [] })
       wx.switchTab({ url: '/pages/inventory/inventory' })
