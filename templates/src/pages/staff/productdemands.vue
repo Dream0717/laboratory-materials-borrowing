@@ -13,7 +13,7 @@
       :table-style="{ height: height }"
     >
       <template v-slot:top>
-        <q-btn color="primary" icon="add" :label="$t('labborrow.demand_add')" @click="openDialog" />
+        <q-btn v-if="canSubmitDemand" color="primary" icon="add" :label="$t('labborrow.demand_add')" @click="openDialog" />
         <q-space />
         <q-btn-group push>
           <q-btn :label="$t('labborrow.demand_all')" :outline="status !== ''" color="grey-8" @click="setStatus('')" />
@@ -95,12 +95,17 @@
 
 <script>
 import { getauth, postauth } from 'boot/axios_request'
-import { Notify } from 'quasar'
+import { LocalStorage, Notify } from 'quasar'
 
 const emptyItem = () => ({ product_name: '', purpose: '', price: '', product_link: '' })
 
 export default {
   name: 'PageProductDemands',
+  computed: {
+    canSubmitDemand () {
+      return ['Sales', 'Technical', 'Admin', '销售', '技术', '管理员'].includes(LocalStorage.getItem('staff_type') || '')
+    }
+  },
   data () {
     return {
       loading: false,
