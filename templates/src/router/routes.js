@@ -82,6 +82,11 @@ const routes = [{
       component: () => import('pages/staff/suggestion.vue')
     },
     {
+      path: 'productdemands',
+      name: 'productdemands',
+      component: () => import('pages/staff/productdemands.vue')
+    },
+    {
       path: 'usercenter',
       name: 'usercenter',
       component: () => import('pages/staff/usercenter.vue')

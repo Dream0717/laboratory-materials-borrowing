@@ -34,6 +34,7 @@ class MaterialModel(models.Model):
         verbose_name_plural = 'Lab Material'
         ordering = ['-id']
         indexes = [
+            models.Index(fields=['openid', 'product_name'], name='lab_material_openid_pname_idx'),
             models.Index(fields=['openid', 'barcode']),
             models.Index(fields=['openid', 'status']),
         ]
@@ -231,6 +232,43 @@ class SuggestionTodoModel(models.Model):
         ]
 
 
+class ProductDemandModel(models.Model):
+    STATUS_PENDING = 'pending'
+    STATUS_PURCHASED = 'purchased'
+    STATUS_REJECTED = 'rejected'
+    STATUS_CHOICES = (
+        (STATUS_PENDING, '待处理'),
+        (STATUS_PURCHASED, '已购买'),
+        (STATUS_REJECTED, '已驳回'),
+    )
+
+    openid = models.CharField(max_length=255, verbose_name='租户')
+    submitter_staff_id = models.IntegerField(default=0, verbose_name='提交人ID')
+    submitter_name = models.CharField(max_length=255, default='', verbose_name='提交人')
+    submitter_role = models.CharField(max_length=64, default='', verbose_name='提交人角色')
+    recipient_role = models.CharField(max_length=64, default='', verbose_name='处理角色')
+    product_name = models.CharField(max_length=255, verbose_name='产品名称')
+    purpose = models.TextField(verbose_name='产品作用')
+    price = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True, verbose_name='产品价格')
+    product_link = models.URLField(max_length=1024, blank=True, default='', verbose_name='产品链接')
+    status = models.CharField(max_length=16, choices=STATUS_CHOICES, default=STATUS_PENDING, verbose_name='状态')
+    reviewed_by = models.CharField(max_length=255, blank=True, default='', verbose_name='处理人')
+    reviewed_time = models.DateTimeField(blank=True, null=True, verbose_name='处理时间')
+    review_remark = models.CharField(max_length=512, blank=True, default='', verbose_name='处理备注')
+    is_delete = models.BooleanField(default=False, verbose_name='删除标记')
+    create_time = models.DateTimeField(auto_now_add=True, verbose_name='创建时间')
+    update_time = models.DateTimeField(auto_now=True, blank=True, null=True, verbose_name='更新时间')
+
+    class Meta:
+        db_table = 'lab_product_demand'
+        verbose_name = 'Product Demand'
+        ordering = ['-id']
+        indexes = [
+            models.Index(fields=['openid', 'recipient_role', 'status']),
+            models.Index(fields=['openid', 'submitter_staff_id', 'create_time']),
+        ]
+
+
 class ResaleModel(models.Model):
     STATUS_CHOICES = (('pending', '待审批'), ('approved', '已通过'), ('rejected', '已驳回'))
     SOURCE_STOCK = 'stock'
@@ -274,5 +312,5 @@ class DamageModel(models.Model):
         db_table = 'lab_damage'
         ordering = ['-id']
         indexes = [
-            models.Index(fields=['openid', 'status']),
+            models.Index(fields=['openid', 'status'], name='lab_damage_openid_status_idx'),
         ]

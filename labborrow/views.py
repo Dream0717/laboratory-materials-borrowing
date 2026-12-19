@@ -26,7 +26,7 @@ from openpyxl.styles import Font
 
 from utils.page import MyPageNumberPagination
 from .filter import MaterialFilter, BorrowFilter
-from .models import MaterialModel, BorrowModel, SuggestionTodoModel, ResaleModel, DamageModel
+from .models import MaterialModel, BorrowModel, SuggestionTodoModel, ProductDemandModel, ResaleModel, DamageModel
 from .serializers import MaterialSerializer, BorrowSerializer, ResaleSerializer, DamageSerializer
 from .private_files import decode_private_file_token, private_file_url
 
@@ -1839,6 +1839,164 @@ class SuggestionView(APIView):
         )
         attachment_url = private_file_url(obj.openid, obj.attachment.name) if obj.attachment else ''
         return Response({'detail': '建议已提交', 'id': obj.id, 'attachment': attachment_url}, status=200)
+
+
+class ProductDemandView(APIView):
+    """成员逐项提交产品需求，普通管理员和 system 分级处理。"""
+
+    MAX_BATCH_SIZE = 50
+
+    @staticmethod
+    def serialize_demand(item, actor_role, actor_id):
+        return {
+            'id': item.id,
+            'product_name': item.product_name,
+            'purpose': item.purpose,
+            'price': str(item.price) if item.price is not None else '',
+            'product_link': item.product_link,
+            'status': item.status,
+            'submitter_name': item.submitter_name,
+            'submitter_role': item.submitter_role,
+            'recipient_role': item.recipient_role,
+            'is_incoming': item.recipient_role == actor_role and item.submitter_staff_id != actor_id,
+            'reviewed_by': item.reviewed_by,
+            'reviewed_time': item.reviewed_time.strftime('%Y-%m-%d %H:%M:%S') if item.reviewed_time else '',
+            'review_remark': item.review_remark,
+            'create_time': item.create_time.strftime('%Y-%m-%d %H:%M:%S') if item.create_time else '',
+        }
+
+    def get(self, request, *args, **kwargs):
+        from staff.apply_views import actor_staff
+        from staff.roles import ADMIN, MASTER, SALES, TECHNICAL, normalize_role
+
+        actor = actor_staff(request)
+        if not actor:
+            raise APIException({'detail': '未找到当前操作人'})
+        role = normalize_role(actor.staff_type)
+        qs = ProductDemandModel.objects.filter(openid=request.auth.openid, is_delete=False)
+        if role == MASTER:
+            qs = qs.filter(recipient_role=MASTER, submitter_role=ADMIN)
+        elif role == ADMIN:
+            qs = qs.filter(
+                Q(submitter_staff_id=actor.id) |
+                Q(recipient_role=ADMIN, submitter_role__in=(SALES, TECHNICAL))
+            )
+        else:
+            qs = qs.filter(submitter_staff_id=actor.id)
+
+        status = str(request.GET.get('status') or '').strip()
+        if status in (ProductDemandModel.STATUS_PENDING, ProductDemandModel.STATUS_PURCHASED, ProductDemandModel.STATUS_REJECTED):
+            qs = qs.filter(status=status)
+        rows = [self.serialize_demand(item, role, actor.id) for item in qs.order_by('-id')[:300]]
+        return Response({'results': rows, 'count': len(rows)}, status=200)
+
+    def post(self, request, *args, **kwargs):
+        from decimal import Decimal, InvalidOperation
+        from django.core.validators import URLValidator
+        from django.core.exceptions import ValidationError
+        from staff.apply_views import actor_staff
+        from staff.roles import ADMIN, MASTER, SALES, TECHNICAL, normalize_role
+
+        actor = actor_staff(request)
+        if not actor:
+            raise APIException({'detail': '未找到当前操作人'})
+        role = normalize_role(actor.staff_type)
+        if role not in (SALES, TECHNICAL, ADMIN):
+            raise APIException({'detail': 'system 账号不能提交产品需求'})
+        items = request.data.get('items')
+        if not isinstance(items, list) or not items:
+            raise APIException({'detail': '请至少填写一项产品需求'})
+        if len(items) > self.MAX_BATCH_SIZE:
+            raise APIException({'detail': f'每次最多提交{self.MAX_BATCH_SIZE}项需求'})
+
+        cleaned = []
+        url_validator = URLValidator(schemes=('http', 'https'))
+        for index, item in enumerate(items, start=1):
+            if not isinstance(item, dict):
+                raise APIException({'detail': f'第{index}项内容格式不正确'})
+            name = str(item.get('product_name') or '').strip()
+            purpose = str(item.get('purpose') or '').strip()
+            price_text = str(item.get('price') or '').strip()
+            product_link = str(item.get('product_link') or '').strip()
+            if not name or not purpose:
+                raise APIException({'detail': f'请填写第{index}项的产品名称和产品作用'})
+            if len(name) > 255 or len(purpose) > 5000 or len(product_link) > 1024:
+                raise APIException({'detail': f'第{index}项内容过长'})
+            price = None
+            if price_text:
+                try:
+                    price = Decimal(price_text)
+                except (InvalidOperation, ValueError):
+                    raise APIException({'detail': f'第{index}项价格格式不正确'})
+                if not price.is_finite() or price < 0 or price > Decimal('9999999999.99') or price.as_tuple().exponent < -2:
+                    raise APIException({'detail': f'第{index}项价格最多两位小数且不能为负数'})
+            if product_link:
+                try:
+                    url_validator(product_link)
+                except ValidationError:
+                    raise APIException({'detail': f'第{index}项链接必须是有效的 http 或 https 地址'})
+            cleaned.append({
+                'product_name': name,
+                'purpose': purpose,
+                'price': price,
+                'product_link': product_link,
+            })
+
+        recipient_role = MASTER if role == ADMIN else ADMIN
+        with transaction.atomic():
+            created = ProductDemandModel.objects.bulk_create([
+                ProductDemandModel(
+                    openid=request.auth.openid,
+                    submitter_staff_id=actor.id,
+                    submitter_name=actor.real_name or actor.staff_name,
+                    submitter_role=role,
+                    recipient_role=recipient_role,
+                    **item,
+                )
+                for item in cleaned
+            ])
+        return Response({'detail': '产品需求已提交', 'ids': [item.id for item in created], 'count': len(created)}, status=200)
+
+
+class ProductDemandReviewView(APIView):
+    def post(self, request, pk, *args, **kwargs):
+        from staff.apply_views import actor_staff
+        from staff.roles import ADMIN, MASTER, SALES, TECHNICAL, normalize_role
+
+        actor = actor_staff(request)
+        if not actor:
+            raise APIException({'detail': '未找到当前操作人'})
+        role = normalize_role(actor.staff_type)
+        if role not in (ADMIN, MASTER):
+            raise APIException({'detail': '仅管理员或 system 可处理产品需求'})
+
+        action = str(request.data.get('action') or '').strip()
+        if action not in (ProductDemandModel.STATUS_PURCHASED, ProductDemandModel.STATUS_REJECTED):
+            raise APIException({'detail': '处理结果只能是已购买或驳回'})
+        if role == ADMIN:
+            allowed_submitter_roles = (SALES, TECHNICAL)
+        else:
+            allowed_submitter_roles = (ADMIN,)
+
+        with transaction.atomic():
+            item = ProductDemandModel.objects.select_for_update().filter(
+                id=pk,
+                openid=request.auth.openid,
+                recipient_role=role,
+                submitter_role__in=allowed_submitter_roles,
+                is_delete=False,
+            ).first()
+            if not item:
+                raise APIException({'detail': '需求不存在或无权处理'})
+            if item.status != ProductDemandModel.STATUS_PENDING:
+                raise APIException({'detail': '该需求已处理'})
+            item.status = action
+            item.reviewed_by = actor.real_name or actor.staff_name
+            item.reviewed_time = timezone.now()
+            item.review_remark = str(request.data.get('remark') or '').strip()[:512]
+            item.save(update_fields=['status', 'reviewed_by', 'reviewed_time', 'review_remark', 'update_time'])
+
+        return Response({'detail': '产品需求已处理', 'id': item.id, 'status': item.status}, status=200)
 
 
 class TodoView(APIView):

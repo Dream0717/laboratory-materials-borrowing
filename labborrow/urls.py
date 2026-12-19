@@ -78,6 +78,8 @@ urlpatterns = [
     path('oplog/', views.OperationLogView.as_view(), name='lab_oplog'),
     path('oplog/cloud_upload/', views.CloudLogUploadView.as_view(), name='lab_oplog_cloud_upload'),
     path('suggestion/', views.SuggestionView.as_view(), name='lab_suggestion'),
+    path('product-demands/', views.ProductDemandView.as_view(), name='lab_product_demands'),
+    re_path(r'^product-demands/(?P<pk>\d+)/review/$', views.ProductDemandReviewView.as_view(), name='lab_product_demand_review'),
     path('todo/', views.TodoView.as_view(), name='lab_todo'),
     re_path(r'^todo/(?P<pk>\d+)/complete/$', views.TodoCompleteView.as_view(), name='lab_todo_complete'),
 ]

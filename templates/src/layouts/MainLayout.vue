@@ -196,6 +196,19 @@
               <q-item-section avatar><q-icon name="lightbulb" /></q-item-section>
               <q-item-section>{{ $t("menuItem.suggestion") }}</q-item-section>
             </q-item>
+            <q-item
+              v-if="authin === '1'"
+              clickable
+              :to="{ name: 'productdemands' }"
+              @click="linkChange('productdemands')"
+              v-ripple
+              exact
+              :active="link === 'productdemands' && link !== ''"
+              :class="{ 'my-menu-link': link === 'productdemands' && link !== '' }"
+            >
+              <q-item-section avatar><q-icon name="shopping_bag" /></q-item-section>
+              <q-item-section>{{ $t("menuItem.product_demands") }}</q-item-section>
+            </q-item>
             <q-separator v-if="authin === '1' && (canSeeStaffMenu || canSeeApplyMenu || canSeeOpLog)" />
             <q-item
               v-if="authin === '1' && canSeeStaffMenu"
@@ -611,6 +624,7 @@ export default {
           oplog: 'oplog',
           todo: 'todo',
           suggestion: 'suggestion',
+          productdemands: 'productdemands',
           emailsystem: 'emailsystem',
           usercenter: 'usercenter',
           about: 'about'

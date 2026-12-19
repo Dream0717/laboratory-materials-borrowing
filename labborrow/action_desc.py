@@ -232,6 +232,16 @@ def describe_operation(request, status_code=0, response=None):
     if '/todo/' in path and path.rstrip('/').endswith('/complete') and method == 'POST':
         return '办理代办', f'代办ID：{path}；备注：{body.get("remark") or "-"}' + suffix
 
+    if path.rstrip('/').endswith('/product-demands') and method == 'POST':
+        items = body.get('items') if isinstance(body.get('items'), list) else []
+        names = [str(item.get('product_name') or '').strip() for item in items if isinstance(item, dict)]
+        brief = '、'.join(name[:40] for name in names[:5]) or '-'
+        if len(names) > 5:
+            brief += f' 等{len(names)}项'
+        return '提交产品需求', f'产品：{brief}' + suffix
+    if '/product-demands/' in path and path.rstrip('/').endswith('/review') and method == 'POST':
+        return '处理产品需求', f'需求ID：{path}；结果：{body.get("action") or "-"}；备注：{body.get("remark") or "-"}' + suffix
+
     # 员工
     if '/staff/apply' in path and method == 'POST':
         return '提交注册申请', f'账号：{body.get("name") or "-"}；职位：{body.get("staff_type") or "-"}' + suffix
@@ -249,6 +259,7 @@ def describe_operation(request, status_code=0, response=None):
         ('POST', '/labborrow/borrow/'): '申请借用物料',
         ('POST', '/labborrow/suggestion/'): '提交建议',
         ('POST', '/labborrow/todo/'): '意见反馈',
+        ('POST', '/labborrow/product-demands/'): '提交产品需求',
     }
     normalized_path = path.rstrip('/') + '/'
     action = fallback_actions.get((method, normalized_path))
