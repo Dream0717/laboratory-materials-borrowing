@@ -15,11 +15,14 @@
       <template v-slot:top>
         <q-btn v-if="canSubmitDemand" color="primary" icon="add" :label="$t('labborrow.demand_add')" @click="openDialog" />
         <q-space />
-        <q-btn-group push>
+        <q-btn-group v-if="canReviewDemands" push>
           <q-btn :label="$t('labborrow.demand_all')" :outline="status !== ''" color="grey-8" @click="setStatus('')" />
           <q-btn :label="$t('labborrow.demand_pending')" :outline="status !== 'pending'" color="primary" @click="setStatus('pending')" />
           <q-btn :label="$t('labborrow.demand_purchased')" :outline="status !== 'purchased'" color="positive" @click="setStatus('purchased')" />
           <q-btn :label="$t('labborrow.demand_rejected')" :outline="status !== 'rejected'" color="negative" @click="setStatus('rejected')" />
+        </q-btn-group>
+        <q-space />
+        <q-btn-group push>
           <q-btn :label="$t('refresh')" icon="refresh" @click="load" />
         </q-btn-group>
       </template>
@@ -51,15 +54,15 @@
       </template>
     </q-table>
 
-    <q-dialog v-model="dlg" persistent maximized>
-      <q-card>
+    <q-dialog v-model="dlg" persistent>
+      <q-card class="product-demand-dialog">
         <q-card-section class="row items-center">
           <div class="text-h6">{{ $t('labborrow.demand_add') }}</div>
           <q-space />
           <q-btn flat round dense icon="close" v-close-popup />
         </q-card-section>
         <q-separator />
-        <q-card-section class="q-gutter-md" style="overflow-y: auto; max-height: calc(100vh - 130px)">
+        <q-card-section class="q-gutter-md product-demand-dialog__body">
           <q-card v-for="(item, index) in draftItems" :key="index" flat bordered>
             <q-card-section class="row items-center q-pb-none">
               <div class="text-subtitle1">{{ $t('labborrow.demand_item') }} {{ index + 1 }}</div>
@@ -102,6 +105,9 @@ const emptyItem = () => ({ product_name: '', purpose: '', price: '', product_lin
 export default {
   name: 'PageProductDemands',
   computed: {
+    canReviewDemands () {
+      return ['Admin', 'Master', '管理员', '总管', 'system'].includes(LocalStorage.getItem('staff_type') || '')
+    },
     canSubmitDemand () {
       return ['Sales', 'Technical', 'Admin', '销售', '技术', '管理员'].includes(LocalStorage.getItem('staff_type') || '')
     }
@@ -206,3 +212,18 @@ export default {
   }
 }
 </script>
+
+<style scoped>
+.product-demand-dialog {
+  display: flex;
+  flex-direction: column;
+  width: min(760px, calc(100vw - 32px));
+  max-width: calc(100vw - 32px);
+  max-height: 86vh;
+}
+
+.product-demand-dialog__body {
+  overflow-y: auto;
+  min-height: 0;
+}
+</style>
