@@ -89,6 +89,7 @@ export default {
     warehouse: 'Warehouse',
     staff: 'Staff',
     email_system: 'Email System',
+    user_guide: 'User Guide',
     about: 'About',
     driver: 'Driver',
     customerdn: 'Customer DN',
@@ -963,6 +964,10 @@ export default {
     503: 'Service unavailable (503)',
     504: 'Network timeout (504)',
     505: 'HTTP version is not supported (505)'
+  },
+  userGuide: {
+    sign_in_required: 'Sign in to view the user guide',
+    sign_in_tip: 'After signing in, the system shows step-by-step instructions for your current role.'
   },
   about: {
     title: 'About',

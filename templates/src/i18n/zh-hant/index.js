@@ -89,6 +89,7 @@ export default {
     warehouse: '倉庫設置',
     staff: '用戶管理',
     email_system: '郵箱系統',
+    user_guide: '使用教程',
     about: '關於',
     driver: '司機管理',
     customerdn: '客戶訂單',
@@ -968,6 +969,10 @@ export default {
     503: '服務不可用(503)',
     504: '網絡超時(504)',
     505: 'HTTP版本不受支持(505)'
+  },
+  userGuide: {
+    sign_in_required: '請先登入查看使用教程',
+    sign_in_tip: '使用帳號登入後，系統會顯示符合目前角色的分步操作說明。'
   },
   about: {
     title: '關於本系統',

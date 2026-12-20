@@ -84,6 +84,7 @@ export default {
     warehouse: '仓库设置',
     staff: '用户管理',
     email_system: '邮箱系统',
+    user_guide: '使用教程',
     about: '关于',
     driver: '司机管理',
     customerdn: '客户订单',
@@ -962,6 +963,10 @@ export default {
     503: '服务不可用(503)',
     504: '网络超时(504)',
     505: 'HTTP版本不受支持(505)'
+  },
+  userGuide: {
+    sign_in_required: '请先登录查看使用教程',
+    sign_in_tip: '使用账号登录后，系统会显示与你当前角色对应的分步操作说明。'
   },
   about: {
     title: '关于本系统',

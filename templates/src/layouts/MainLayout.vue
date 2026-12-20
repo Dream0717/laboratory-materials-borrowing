@@ -272,6 +272,19 @@
         <q-list class="q-pb-sm">
           <q-separator />
           <q-item
+            v-if="authin === '1'"
+            clickable
+            :to="{ name: 'userguide' }"
+            @click="linkChange('userguide')"
+            v-ripple
+            exact
+            :active="link === 'userguide' && link !== ''"
+            :class="{ 'my-menu-link': link === 'userguide' && link !== '' }"
+          >
+            <q-item-section avatar><q-icon name="school" /></q-item-section>
+            <q-item-section>{{ $t('menuItem.user_guide') }}</q-item-section>
+          </q-item>
+          <q-item
             clickable
             :to="{ name: 'about' }"
             @click="linkChange('about')"
@@ -627,7 +640,8 @@ export default {
           productdemands: 'productdemands',
           emailsystem: 'emailsystem',
           usercenter: 'usercenter',
-          about: 'about'
+          about: 'about',
+          userguide: 'userguide'
         }
         const activeMenu = routeMenus[routeName]
         if (!activeMenu) return

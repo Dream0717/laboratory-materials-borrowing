@@ -100,6 +100,11 @@ const routes = [{
       path: 'about',
       name: 'about',
       component: () => import('pages/about.vue')
+    },
+    {
+      path: 'userguide',
+      name: 'userguide',
+      component: () => import('pages/staff/userguide.vue')
     }
   ]
 }]
