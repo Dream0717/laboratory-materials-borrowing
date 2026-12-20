@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720">
+  <rect width="1280" height="720" fill="#f4f6f8"/><rect width="1280" height="58" fill="#1976d2"/>
+  <text x="25" y="37" fill="#fff" font-size="22" font-family="Arial,'Microsoft YaHei',sans-serif" font-weight="700">HIKROBOT　实验室物料借用系统</text>
+  <rect y="58" width="218" height="662" fill="#e9edf2"/>
+  <g font-family="Arial,'Microsoft YaHei',sans-serif" font-size="17" fill="#253142"><text x="27" y="104">库存管理</text><text x="27" y="151">物料借用</text><text x="27" y="198">代办</text><text x="27" y="245">建议</text><text x="27" y="292">员工管理</text><text x="27" y="339">注册审批</text><text x="27" y="386">产品需求</text></g>
+  <rect x="12" y="363" width="194" height="42" rx="7" fill="#d0e5fb"/>
+  <rect x="246" y="86" width="990" height="584" rx="8" fill="#fff" stroke="#d8dee6"/>
+  <text x="278" y="128" fill="#1f2937" font-size="25" font-family="Arial,'Microsoft YaHei',sans-serif" font-weight="700">产品需求</text>
+  <rect x="278" y="151" width="145" height="40" rx="5" fill="#1976d2"/><text x="298" y="178" fill="#fff" font-size="16" font-family="Arial,'Microsoft YaHei',sans-serif">＋ 提交产品需求</text>
+  <g font-family="Arial,'Microsoft YaHei',sans-serif" font-size="15" fill="#243041">
+    <rect x="448" y="151" width="90" height="40" rx="5" fill="#fff" stroke="#9eabb8"/><text x="476" y="177">全部</text><rect x="544" y="151" width="100" height="40" rx="5" fill="#fff" stroke="#9eabb8"/><text x="561" y="177">待处理</text><rect x="650" y="151" width="100" height="40" rx="5" fill="#fff" stroke="#9eabb8"/><text x="668" y="177">已购买</text><rect x="756" y="151" width="100" height="40" rx="5" fill="#fff" stroke="#9eabb8"/><text x="774" y="177">已驳回</text>
+    <rect x="278" y="215" width="920" height="48" fill="#eef3f8"/><text x="294" y="245">产品名称</text><text x="487" y="245">产品作用</text><text x="770" y="245">价格</text><text x="873" y="245">提交人</text><text x="1020" y="245">状态</text><text x="1108" y="245">处理</text>
+    <line x1="278" y1="263" x2="1198" y2="263" stroke="#dce2e9"/><text x="294" y="301">便携式显示器</text><text x="487" y="301">现场调试查看图像</text><text x="770" y="301">可选</text><text x="873" y="301">技术同事</text><text x="1020" y="301">待处理</text><text x="1100" y="301" fill="#198754">已购买　</text><text x="1164" y="301" fill="#dc3545">驳回</text>
+  </g>
+  <rect x="1078" y="85" width="158" height="34" rx="16" fill="#fff4df"/><text x="1094" y="108" fill="#805b12" font-size="14" font-family="Arial,'Microsoft YaHei',sans-serif">管理员</text>
+  <text x="278" y="630" fill="#697586" font-size="14" font-family="Arial,'Microsoft YaHei',sans-serif">示意界面　管理员可查看下级提交并将自己的需求提交给 system</text>
+</svg>

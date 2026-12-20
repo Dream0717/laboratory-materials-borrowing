@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720">
+  <rect width="1280" height="720" fill="#f4f6f8"/><rect width="1280" height="58" fill="#1976d2"/>
+  <text x="25" y="37" fill="#fff" font-size="22" font-family="Arial,'Microsoft YaHei',sans-serif" font-weight="700">HIKROBOT　实验室物料借用系统</text>
+  <rect y="58" width="218" height="662" fill="#e9edf2"/><g font-family="Arial,'Microsoft YaHei',sans-serif" font-size="17" fill="#253142"><text x="27" y="104">库存查询</text><text x="27" y="151">物料借用</text><text x="27" y="198">建议</text><text x="27" y="245">产品需求</text></g><rect x="12" y="222" width="194" height="42" rx="7" fill="#d0e5fb"/>
+  <rect x="246" y="86" width="990" height="584" rx="8" fill="#fff" stroke="#d8dee6"/><text x="278" y="128" fill="#1f2937" font-size="25" font-family="Arial,'Microsoft YaHei',sans-serif" font-weight="700">产品需求</text>
+  <rect x="278" y="151" width="156" height="40" rx="5" fill="#1976d2"/><text x="299" y="178" fill="#fff" font-size="16" font-family="Arial,'Microsoft YaHei',sans-serif">＋ 提交产品需求</text>
+  <g font-family="Arial,'Microsoft YaHei',sans-serif" font-size="15" fill="#243041"><rect x="278" y="215" width="920" height="48" fill="#eef3f8"/><text x="294" y="245">产品名称</text><text x="510" y="245">产品作用</text><text x="790" y="245">价格</text><text x="905" y="245">状态</text><text x="1030" y="245">处理人</text><line x1="278" y1="263" x2="1198" y2="263" stroke="#dce2e9"/><text x="294" y="301">USB-C 转接器</text><text x="510" y="301">连接测试设备</text><text x="790" y="301">¥ 120</text><text x="905" y="301">待处理</text><text x="1030" y="301">-</text><line x1="278" y1="325" x2="1198" y2="325" stroke="#dce2e9"/><text x="294" y="362">相机支架</text><text x="510" y="362">固定拍摄设备</text><text x="790" y="362">-</text><text x="905" y="362">已购买</text><text x="1030" y="362">管理员</text></g>
+  <rect x="1078" y="85" width="158" height="34" rx="16" fill="#e8f4ea"/><text x="1094" y="108" fill="#26723a" font-size="14" font-family="Arial,'Microsoft YaHei',sans-serif">技术 / 销售</text>
+  <text x="278" y="630" fill="#697586" font-size="14" font-family="Arial,'Microsoft YaHei',sans-serif">示意界面　员工只查看自己提交的需求，不显示审批筛选或处理按钮</text>
+</svg>
